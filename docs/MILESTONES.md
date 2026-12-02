@@ -17,8 +17,8 @@ Each milestone: pull request into `development`, deployed to `pwc-diver-dev` onl
 | M10 | Release candidate ZIP (under 25 MB) | Final check before production |
 
 ## Status (2 Dec 2026)
-- M0 and M1 built by Claude (75 automatic tests pass), not yet merged here; pending Ati's choice of which build continues.
-- V5 (ChatGPT) is on `main` as branch `baseline-v5`. Review: `docs/reviews/V5-review.md`.
+- M0 and M1 built by Claude (75 automatic tests pass) on branch `claude-m1`, not merged; pending Ati's choice of which build continues.
+- V5 (ChatGPT) is on `main` (frozen copy: branch `baseline-v5`). Review: `docs/reviews/V5-review.md`.
 
 ## Milestone report template
 - What was built
