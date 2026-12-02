@@ -1,0 +1,21 @@
+Pinkwhale Diver App — Development V4
+
+This release introduces a read-only dashboard connection to the existing local Pinkwhale logbook.
+
+What is new
+- Diver Profile checks whether the existing IndexedDB database named `pinkwhale-logbook` already exists.
+- If it exists, the profile reads the `kv` object store's `db` record using a read-only transaction.
+- Dashboard displays dive count, total underwater time, deepest logged dive and most recent dive.
+- If the database is absent or unsupported, the profile explains that the logbook may be stored on another website origin/device.
+
+Safety boundaries
+- No logbook writes, deletes, migrations, imports, merges or cloud sync.
+- Does not create the logbook database when it is absent.
+- Does not read the `photos` object store.
+- Existing `/logbook/` files are unchanged from the supplied production baseline.
+- Diver Profile localStorage remains separate from the logbook IndexedDB database.
+
+Known limitations
+- Automatic connection requires the profile and logbook to be opened on the same origin and browser profile.
+- `indexedDB.databases()` support is required for safe existence detection. If unavailable, the profile falls back to a clear message rather than opening/creating a database.
+- Prior dive counts/hours are included in totals where present in logbook settings, but deepest dive and last dive are calculated only from individual stored dive records.

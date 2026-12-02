@@ -1,0 +1,100 @@
+(()=>{'use strict';
+const KEY='pwc_diver_profile_v1';
+const newId=()=>{try{return 'PWC-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)).toUpperCase()}catch(e){return 'PWC-'+Date.now().toString(36).toUpperCase()}};
+const blank=()=>({meta:{schemaVersion:2,diverId:newId(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()},personal:{},emergency:{},certifications:[],experience:{},equipment:[],documents:{},preferences:{diveModes:['Recreational scuba'],units:'metric'},sharing:{shareBasic:true,shareCerts:true,shareGear:true,shareExperience:false,shareEmergency:false}});
+let data=load();
+let liveLogbookStats=null;
+function normalize(raw){
+ const base=blank(); if(!raw||typeof raw!=='object'||Array.isArray(raw)) return base;
+ const out={...base,...raw};
+ out.meta={...base.meta,...(raw.meta&&typeof raw.meta==='object'?raw.meta:{})};
+ if(!out.meta.diverId)out.meta.diverId=newId();
+ out.meta.schemaVersion=2;
+ out.preferences={...base.preferences,...(raw.preferences&&typeof raw.preferences==='object'?raw.preferences:{})};
+ out.personal=raw.personal&&typeof raw.personal==='object'&&!Array.isArray(raw.personal)?raw.personal:{};
+ out.emergency=raw.emergency&&typeof raw.emergency==='object'&&!Array.isArray(raw.emergency)?raw.emergency:{};
+ out.experience=raw.experience&&typeof raw.experience==='object'&&!Array.isArray(raw.experience)?raw.experience:{};
+ out.certifications=Array.isArray(raw.certifications)?raw.certifications.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).map(x=>({...x,status:x.status==='pending'?'pending':'self'})):[];
+ out.equipment=Array.isArray(raw.equipment)?raw.equipment.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)):[];
+ out.documents=raw.documents&&typeof raw.documents==='object'&&!Array.isArray(raw.documents)?raw.documents:{};
+ out.sharing=raw.sharing&&typeof raw.sharing==='object'&&!Array.isArray(raw.sharing)?raw.sharing:{};
+ return out;
+}
+function load(){try{const saved=localStorage.getItem(KEY);if(!saved){const fresh=blank();localStorage.setItem(KEY,JSON.stringify(fresh));return fresh}const raw=JSON.parse(saved);const migrated=normalize(raw);if(!raw.meta||raw.meta.schemaVersion!==2||!raw.meta.diverId){localStorage.setItem(KEY,JSON.stringify(migrated))}return migrated}catch(e){return blank()}}
+function save(){try{data.meta.updatedAt=new Date().toISOString();localStorage.setItem(KEY,JSON.stringify(data));render();toast('Saved on this device')}catch(e){toast('Could not save. Export a backup and free device storage.');console.error('Pinkwhale local save failed',e)}}
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2300)}
+function formObj(form){return Object.fromEntries(new FormData(form).entries())}
+function fill(form,obj){Object.entries(obj||{}).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v??''})}
+function initials(){const p=data.personal;return ((p.firstName||'')[0]||'')+((p.lastName||'')[0]||'')}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function readExistingLogbook(){
+ const status=document.getElementById('logbookConnectionText');
+ const metrics=document.getElementById('logbookMetrics');
+ const sub=document.getElementById('logbookSyncStatus');
+ function unavailable(message){status.textContent=message;metrics.innerHTML='';sub.textContent='No live logbook data';}
+ if(!('indexedDB' in window)){unavailable('This browser does not support local database access. Your logbook remains available separately.');return;}
+ // Do not call indexedDB.open() unless the database already exists: opening a missing
+ // database would create an empty DB without the logbook's required object stores.
+ if(typeof indexedDB.databases!=='function'){unavailable('This browser cannot safely check whether a logbook database already exists. Open the logbook separately; no data was changed.');return;}
+ indexedDB.databases().then(list=>{
+  if(!list.some(x=>x.name==='pinkwhale-logbook')){unavailable('No Pinkwhale logbook database was found on this browser and website address. If you have used the logbook on another domain or device, its data is stored separately.');return;}
+  return new Promise((resolve,reject)=>{
+   const req=indexedDB.open('pinkwhale-logbook');
+   req.onsuccess=()=>{const db=req.result;try{
+    if(!db.objectStoreNames.contains('kv')){db.close();reject(new Error('Expected logbook store is missing'));return;}
+    const tx=db.transaction(['kv'],'readonly');const get=tx.objectStore('kv').get('db');
+    get.onsuccess=()=>{const record=get.result;db.close();resolve(record&&record.app==='pinkwhale-logbook'?record:null)};
+    get.onerror=()=>{db.close();reject(new Error('Could not read logbook data'))};
+   }catch(e){db.close();reject(e)}};
+   req.onerror=()=>reject(req.error||new Error('Could not open logbook database'));
+   req.onupgradeneeded=()=>{req.transaction.abort();reject(new Error('Logbook database unexpectedly required an upgrade; no changes made'))};
+  });
+ }).then(record=>{
+  if(!record){unavailable('The logbook database exists, but no valid Pinkwhale dive records were found. Open the logbook to check it.');return;}
+  const dives=Array.isArray(record.dives)?record.dives:[],settings=record.settings||{};
+  const priorDives=Number(settings.priorDives)||0,priorHours=Number(settings.priorHours)||0;
+  let minutes=priorHours*60,deepestM=0,lastDate='',firstDate='';
+  dives.forEach(d=>{
+   let mins=Number.parseFloat(d.btime)||0;
+   if(d.dtype==='Freediving'&&d.ftime){const parts=String(d.ftime).split(':');mins=parts.length===2?(Number(parts[0])||0)+(Number(parts[1])||0)/60:(Number(parts[0])||0)}
+   minutes+=mins;
+   const depth=Number.parseFloat(d.maxd);
+   if(Number.isFinite(depth)){const units=(d.u&&d.u.depth)||((settings.units||{}).depth)||'m';const m=units==='ft'?depth*0.3048:depth;if(m>deepestM)deepestM=m;}
+   if(d.date&&d.date>lastDate)lastDate=d.date;
+   if(d.date&&(!firstDate||d.date<firstDate))firstDate=d.date;
+  });
+  liveLogbookStats={totalDives:priorDives+dives.length,minutes,deepestM,lastDate,firstDate,storedDives:dives.length};
+  document.getElementById('statDives').textContent=liveLogbookStats.totalDives;
+  sub.textContent='Read-only connection · '+dives.length+' dive records';
+  status.textContent='Your existing logbook is connected in read-only mode. The Diver Profile has not changed your dive records.';
+  const hours=(minutes/60).toFixed(1).replace(/\.0$/,'');
+  const deepest=deepestM?deepestM.toFixed(1).replace(/\.0$/,'')+' m':'Not recorded';
+  const last=lastDate||'Not recorded';
+  metrics.innerHTML='<div><span>Total underwater time</span><b>'+esc(hours)+' hours</b></div><div><span>Deepest logged dive</span><b>'+esc(deepest)+'</b></div><div><span>First recorded dive</span><b>'+esc(firstDate||'Not recorded')+'</b></div><div><span>Most recent dive</span><b>'+esc(last)+'</b></div><div><span>Dive records in this logbook</span><b>'+esc(dives.length)+'</b></div>';
+  const idEl=document.getElementById('diverIdentityId');if(idEl)idEl.textContent=data.meta.diverId;
+ }).catch(err=>{console.warn('Pinkwhale read-only logbook connection:',err);unavailable('Could not safely read the existing logbook. Nothing was written or changed. You can still use the logbook directly.');});
+}
+function render(){const p=data.personal;const idEl=document.getElementById('diverIdentityId');if(idEl)idEl.textContent=data.meta.diverId;const name=[p.preferredName||p.firstName,p.lastName].filter(Boolean).join(' ')||'Your name';document.getElementById('sideName').textContent=name;document.getElementById('sideCert').textContent=data.certifications.length?data.certifications.length+' qualification(s)':'Diver profile';document.getElementById('avatarInitials').textContent=initials()||'🤿';document.getElementById('statCert').textContent=data.certifications.length;document.getElementById('statDives').textContent=liveLogbookStats?liveLogbookStats.totalDives:(data.experience.totalDives||0);document.getElementById('statGear').textContent=data.equipment.length;
+const bits=[['Email',p.email],['Phone',p.phone],['Country',p.country],['Languages',p.languages]].filter(x=>x[1]);document.getElementById('overviewPersonal').innerHTML=bits.length?bits.map(x=>`<div><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join(''):'<p class="empty">Add your personal details to get started.</p>';
+document.getElementById('overviewCerts').innerHTML=data.certifications.length?data.certifications.slice(0,3).map(c=>`<div class="detail-list"><div><span>${esc(c.agency)}</span><b>${esc(c.qualification)}</b></div></div>`).join(''):'<p class="empty">Your certifications will appear here.</p>';
+document.getElementById('certList').innerHTML=data.certifications.length?data.certifications.map(c=>`<article class="cert-card"><div class="cert-main"><div class="agency-mark">${esc(c.agency)}</div><div><h3>${esc(c.qualification)}</h3><p>${esc(c.agency)}${c.issueDate?' · '+esc(c.issueDate):''}${c.centre?' · '+esc(c.centre):''}</p><span class="status ${esc(c.status||'self')}">${c.status==='verified'?'Verified by authorised reviewer':c.status==='pending'?'Evidence pending review':'Self-declared'}</span></div></div><div class="cert-actions"><button class="mini-btn" data-edit-cert="${esc(c.id)}">Edit</button><button class="mini-btn" data-delete-cert="${esc(c.id)}">Delete</button></div></article>`).join(''):'<div class="empty large">No certifications added yet. Add your first qualification to start your history.</div>';
+document.getElementById('gearList').innerHTML=data.equipment.length?data.equipment.map(g=>`<article class="gear-card"><b>${esc(g.type)}</b><strong>${esc(g.size)}</strong><small>${esc(g.ownership||'')} ${g.notes?' · '+esc(g.notes):''}</small><div class="cert-actions" style="margin-top:10px"><button class="mini-btn" data-edit-gear="${esc(g.id)}">Edit</button><button class="mini-btn" data-delete-gear="${esc(g.id)}">Delete</button></div></article>`).join(''):'<p class="empty large">No equipment details yet.</p>';
+ document.querySelectorAll('[data-doc]').forEach(el=>el.checked=!!data.documents[el.dataset.doc]);document.querySelectorAll('#panel-sharing input[type=checkbox]').forEach(el=>el.checked=data.sharing[el.name]!==false);
+}
+function go(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+tab));}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>go(b.dataset.tab)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.goto)));
+const pf=document.getElementById('personalForm'),ef=document.getElementById('emergencyForm'),xf=document.getElementById('experienceForm');fill(pf,data.personal);fill(ef,data.emergency);fill(xf,data.experience);
+pf.addEventListener('submit',e=>{e.preventDefault();data.personal=formObj(pf);save();document.getElementById('personalStatus').textContent='Saved';});ef.addEventListener('submit',e=>{e.preventDefault();data.emergency=formObj(ef);save();document.getElementById('emergencyStatus').textContent='Saved';});xf.addEventListener('submit',e=>{e.preventDefault();data.experience=formObj(xf);save();document.getElementById('experienceStatus').textContent='Saved';});
+const ce=document.getElementById('certEditor'),cf=document.getElementById('certForm');function certOpen(c){cf.reset();fill(cf,c||{});document.getElementById('certEditorTitle').textContent=c?'Edit certification':'Add certification';ce.classList.remove('hidden');ce.scrollIntoView({behavior:'smooth',block:'start'})}function certClose(){ce.classList.add('hidden');cf.reset()}
+document.getElementById('addCert').onclick=()=>certOpen();document.getElementById('closeCert').onclick=certClose;document.getElementById('cancelCert').onclick=certClose;cf.addEventListener('submit',e=>{e.preventDefault();const c=formObj(cf);if(!['self','pending'].includes(c.status))c.status='self';if(c.id){const i=data.certifications.findIndex(x=>x.id===c.id);if(i>=0)data.certifications[i]=c}else{c.id=crypto.randomUUID?crypto.randomUUID():String(Date.now());data.certifications.push(c)}save();certClose()});
+document.getElementById('certList').addEventListener('click',e=>{const edit=e.target.closest('[data-edit-cert]'),del=e.target.closest('[data-delete-cert]');if(edit){const c=data.certifications.find(x=>x.id===edit.dataset.editCert);if(c)certOpen(c)}if(del&&confirm('Delete this certification record?')){data.certifications=data.certifications.filter(x=>x.id!==del.dataset.deleteCert);save()}});
+const ge=document.getElementById('gearEditor'),gf=document.getElementById('gearForm');function gearOpen(g){gf.reset();fill(gf,g||{});document.getElementById('gearEditorTitle').textContent=g?'Edit equipment':'Add equipment detail';ge.classList.remove('hidden');ge.scrollIntoView({behavior:'smooth',block:'start'})}function gearClose(){ge.classList.add('hidden');gf.reset()}
+document.getElementById('addGear').onclick=()=>gearOpen();document.getElementById('closeGear').onclick=gearClose;document.getElementById('cancelGear').onclick=gearClose;gf.addEventListener('submit',e=>{e.preventDefault();const g=formObj(gf);if(g.id){const i=data.equipment.findIndex(x=>x.id===g.id);if(i>=0)data.equipment[i]=g}else{g.id=crypto.randomUUID?crypto.randomUUID():String(Date.now());data.equipment.push(g)}save();gearClose()});
+document.getElementById('gearList').addEventListener('click',e=>{const edit=e.target.closest('[data-edit-gear]'),del=e.target.closest('[data-delete-gear]');if(edit){const g=data.equipment.find(x=>x.id===edit.dataset.editGear);if(g)gearOpen(g)}if(del&&confirm('Delete this equipment item?')){data.equipment=data.equipment.filter(x=>x.id!==del.dataset.deleteGear);save()}});
+document.querySelectorAll('[data-doc]').forEach(el=>el.addEventListener('change',()=>{data.documents[el.dataset.doc]=el.checked;localStorage.setItem(KEY,JSON.stringify(data))}));document.querySelectorAll('#panel-sharing input[type=checkbox]').forEach(el=>el.addEventListener('change',()=>{data.sharing[el.name]=el.checked;localStorage.setItem(KEY,JSON.stringify(data))}));
+function exportData(){data.meta.updatedAt=new Date().toISOString();const blob=new Blob([JSON.stringify({app:'Pinkwhale Club Diver Profile',version:2,schemaVersion:2,exportedAt:new Date().toISOString(),data},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pinkwhale-diver-profile-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Backup downloaded')}
+document.getElementById('exportData').onclick=exportData;document.getElementById('exportTop').onclick=exportData;document.getElementById('importData').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const obj=JSON.parse(await f.text());const incoming=obj.data||obj;if(!incoming||typeof incoming!=='object'||Array.isArray(incoming)||!incoming.personal||typeof incoming.personal!=='object')throw Error('Invalid backup');if(!confirm('Import this backup and REPLACE the profile currently saved in this browser? Export your current backup first if you need both.'))return;const next=normalize(incoming);next.meta.updatedAt=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(next))}catch(storageError){throw Error('Storage unavailable')}data=next;fill(pf,data.personal);fill(ef,data.emergency);fill(xf,data.experience);render();toast('Backup imported. Review certification statuses.')}catch(err){alert('Could not import this file. Please select a Pinkwhale diver profile JSON backup.')}e.target.value=''});
+document.getElementById('resetData').onclick=()=>{if(confirm('This permanently clears the diver profile stored in this browser. Download a backup first if you need one. Continue?')){data=blank();localStorage.removeItem(KEY);[pf,ef,xf].forEach(f=>f.reset());render();toast('Local profile reset')}};
+render();
+readExistingLogbook();
+})();

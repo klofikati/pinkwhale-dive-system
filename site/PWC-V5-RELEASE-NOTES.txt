@@ -1,0 +1,40 @@
+PINKWHALE DIVER APP — V5 UNIFIED DIVER FOUNDATION
+Cloudflare Pages Direct Upload build
+
+BASELINE
+Built from Pinkwhale-Diver-App-Cloudflare-Pages-Development-V4.zip.
+The original website, logbook page, dive map, dive-site dataset and existing assets are retained.
+
+V5 CHANGES
+- Adds a stable local Pinkwhale Diver ID to the Diver Profile.
+- Introduces profile data schema version 2 with metadata timestamps.
+- Existing v1 local profile data is normalised forward when loaded; existing profile fields are retained.
+- New profiles persist their generated Diver ID immediately so it remains stable across reloads.
+- Profile JSON backups now export as version 2 and include schema metadata.
+- Existing v1 backups remain importable through the normalisation path.
+- Adds first recorded dive and dive-record count to the read-only logbook connection summary.
+- Keeps the existing logbook as the source of truth; the profile does not write to or alter the logbook database.
+- Bumps the service-worker cache version so V5 assets are fetched after deployment.
+
+IMPORTANT LIMITATIONS
+- Diver ID is currently local to this browser profile. It is not a globally registered account ID.
+- Profile data remains in browser localStorage. There is no backend, login, cloud sync, multi-device sync, or centre access yet.
+- Logbook integration is read-only and requires the profile and logbook to be opened on the same origin and browser profile.
+- Medical data and identity documents must not be stored in this prototype.
+- No production domain or live Worker/Pages configuration is changed by this ZIP.
+
+DEPLOYMENT
+Upload the ZIP contents as a Cloudflare Pages Direct Upload to a separate development project.
+Keep the production project separate. If Cloudflare's interface rejects a ZIP, extract it and upload the contents (the root index.html must be at the project root).
+
+TEST CHECKLIST
+1. Open / and confirm the existing website homepage loads.
+2. Open /diver/ and confirm a PWC-... Diver ID appears.
+3. Refresh /diver/ and confirm the same Diver ID remains.
+4. Add and save a personal detail, refresh, and confirm it persists.
+5. Export a JSON profile backup and inspect schemaVersion = 2.
+6. Open /logbook/ and confirm the existing logbook remains accessible.
+7. Return to /diver/ and confirm the read-only connection reports data only if a logbook DB exists on this origin.
+8. Open /divemap/ and confirm the map still loads.
+
+Do not test migrations against the only copy of important dive records. Export a logbook backup before any future database migration.
