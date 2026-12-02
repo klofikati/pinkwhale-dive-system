@@ -17,3 +17,14 @@ Added from Claude's M1
 
 Unchanged: logbook/, divemap/, data/ and every other page (identical to V52).
 Tests: node tests/run_v6.cjs in the GitHub repo (39 of 39 pass).
+
+V6 Demo Dive Centre (branch V6-demo-centre, 2 Dec 2026)
+- New /dive-centre/ page: fictional demo centre (trips, divers, sites, demo rules, demo data).
+- Three-party decisions on warnings: diver first, then the trip's lead instructor (required),
+  then management (optional, can refuse). Any refusal stops the dive; nothing overrides a refusal.
+- Hard stops (over 40 m, over 30 m without deep training, penetration without training) cannot be
+  acknowledged; the page offers alternatives (another trip within limits, or a restricted group).
+- Plan changes create a new plan version; earlier decisions and warnings stay in the history.
+- Stored only under localStorage key pwc_demo_centre_v1. Never touches logbook, map or Diver Profile data.
+- Homepage app menu link, service worker pwc-20261202-v6c1 caches the page for offline use.
+- wrangler.jsonc added for the development Worker build only (no routes, no custom domain).

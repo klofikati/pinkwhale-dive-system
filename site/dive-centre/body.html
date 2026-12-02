@@ -1,0 +1,9 @@
+<!-- Demo Dive Centre – Pinkwhale Club | A fictional demo dive centre: trip planning, qualification warnings and three-party dive consent. Demo data only. -->
+<div class="hero"><h1>Demo Dive Centre</h1><p>Plan dives, check qualifications, record decisions</p></div><main>
+<link rel="stylesheet" href="/dive-centre/centre.css?v=6c1">
+<div class="dcapp">
+<div class="dcdemo" role="note"><b>DEMO.</b> Everything here is fictional and stays in this browser. No real customers, bookings, payments or messages. The rules are a simple demo rule set, not agency standards, and must not be used to clear real dives.</div>
+<div id="dcview" aria-live="polite"><noscript><div class="dcwarn">Please turn on JavaScript to use the demo.</div></noscript></div>
+</div>
+<script type="module" src="/dive-centre/centre.js?v=6c1"></script>
+<script nomodule>document.getElementById('dcview').innerHTML='<div class="dcwarn">This browser is too old for the demo. Please update your browser.</div>';</script>
