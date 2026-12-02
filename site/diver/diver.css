@@ -1,0 +1,33 @@
+/* Pinkwhale Dive System: Diver App styles. Mobile first. Uses the site colours from style.css. */
+.dvapp{max-width:760px;margin:0 auto;padding:0 2px}
+.dvapp *{box-sizing:border-box}
+.dvapp h2{margin:.1rem 0 .6rem;font-size:1.25rem}
+.dvcard{background:#fff;border:1px solid #dde;border-radius:14px;padding:1rem 1.05rem;margin:1rem 0;box-shadow:0 3px 12px rgba(17,70,140,.07);overflow-wrap:anywhere}
+.dvwarn{background:#fff4d6;border:1px solid #f0cf72;border-radius:12px;padding:.85rem 1rem;margin:1rem 0;font-size:.95rem}
+.dvmute{color:#5b6080;font-size:.9rem}
+.dvhot{color:#b25d00;font-weight:600}
+.dvstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:.6rem 0 .9rem}
+.dvstats div{background:var(--navy);color:#fff;border-radius:12px;padding:.7rem .5rem;text-align:center}
+.dvstats b{display:block;font-size:1.45rem;color:var(--pink)}
+.dvstats span{font-size:.8rem;color:#cfd3e8}
+.dvlist{margin:.4rem 0 .6rem;padding-left:1.15rem;line-height:1.65}
+.dvbtns{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0 .4rem}
+.dvb{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:0;border-radius:999px;padding:.6rem 1.1rem;font:600 .95rem system-ui,sans-serif;cursor:pointer;background:var(--blue);color:#fff!important;text-decoration:none}
+.dvb.pink{background:var(--pink)}
+.dvb.sky{background:var(--sky)}
+.dvb.grey{background:#e6e8f2;color:#222!important}
+.dvb.sm{min-height:36px;padding:.4rem .85rem;font-size:.85rem}
+.dvb[disabled]{opacity:.5;cursor:not-allowed}
+.dvsnaps{list-style:none;margin:.4rem 0;padding:0}
+.dvsnaps li{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.55rem 0;border-bottom:1px solid #e6e8f2}
+.dvsnaps li:last-child{border-bottom:0}
+.dvsnaps .dvb{white-space:nowrap;flex:none}
+#dvtoast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:var(--navy);color:#fff;padding:.7rem 1.1rem;border-radius:12px;font-size:.95rem;max-width:calc(100vw - 32px);transition:.25s;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#dvtoast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (min-width:640px){.dvstats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+[data-theme=dark] .dvcard{background:#14183a;border-color:#2a2f5a;box-shadow:none}
+[data-theme=dark] .dvmute{color:#a7adcf}
+[data-theme=dark] .dvwarn{background:#3a3110;border-color:#7a6420;color:#fff}
+[data-theme=dark] .dvhot{color:#ffb347}
+[data-theme=dark] .dvb.grey{background:#2a2f5a;color:#e8eaf6!important}
+[data-theme=dark] .dvsnaps li{border-color:#2a2f5a}

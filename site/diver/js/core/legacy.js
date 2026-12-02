@@ -1,0 +1,117 @@
+/* Read-only access to the existing Pinkwhale Club databases.
+   - Never creates them: if a database does not exist yet, the open is cancelled
+     (otherwise an empty database without stores would break the logbook page).
+   - Never changes their version or contents.
+   - Closes the connection straight after reading, so the logbook and map pages are never blocked. */
+
+export const LOGBOOK = { name: 'pinkwhale-logbook', stores: ['kv', 'photos'] };
+export const MAP = { name: 'pinkwhale-map', stores: ['kv', 'album', 'full'] };
+export const PROTOTYPE_KEY = 'pwc_diver_profile_v1';
+
+function openExisting(name) {
+  return new Promise(resolve => {
+    let req, created = false;
+    try { req = indexedDB.open(name); } catch (e) { resolve({ db: null, error: String(e) }); return; }
+    req.onupgradeneeded = () => {
+      // The database did not exist. Cancel so nothing is created.
+      created = true;
+      try { req.transaction.abort(); } catch (e) { /* ignore */ }
+    };
+    req.onsuccess = () => {
+      if (created) { req.result.close(); resolve({ db: null, missing: true }); return; }
+      resolve({ db: req.result });
+    };
+    req.onerror = () => resolve({ db: null, missing: created, error: created ? null : String(req.error) });
+    req.onblocked = () => resolve({ db: null, error: 'blocked' });
+  });
+}
+
+function readStores(db, stores) {
+  return new Promise(resolve => {
+    const have = stores.filter(s => db.objectStoreNames.contains(s));
+    const out = {};
+    if (!have.length) { resolve(out); return; }
+    let tx;
+    try { tx = db.transaction(have, 'readonly'); } catch (e) { resolve(out); return; }
+    have.forEach(s => {
+      out[s] = {};
+      const c = tx.objectStore(s).openCursor();
+      c.onsuccess = () => { const k = c.result; if (k) { out[s][k.key] = k.value; k.continue(); } };
+    });
+    tx.oncomplete = () => resolve(out);
+    tx.onerror = () => resolve(out);
+    tx.onabort = () => resolve(out);
+  });
+}
+
+async function readDatabase(def) {
+  const o = await openExisting(def.name);
+  if (!o.db) return { exists: false, missing: !!o.missing, error: o.error || null, version: null, data: {} };
+  const db = o.db;
+  const version = db.version;
+  const storeNames = Array.from(db.objectStoreNames);
+  const data = await readStores(db, def.stores);
+  db.close();
+  return { exists: true, version, storeNames, data };
+}
+
+/* Logbook: kv["db"] = {app, v, settings, dives[]}, photos[diveId] = JPEG data URL */
+export async function readLogbook() {
+  const r = await readDatabase(LOGBOOK);
+  const db = (r.data.kv && r.data.kv.db) || null;
+  const photos = r.data.photos || {};
+  const dives = db && Array.isArray(db.dives) ? db.dives : [];
+  return {
+    exists: r.exists, version: r.version, error: r.error,
+    settings: (db && db.settings) || null,
+    dives, photos,
+    raw: db,
+    counts: { dives: dives.length, photos: Object.keys(photos).length }
+  };
+}
+
+/* Map: kv["st"] = {app, v, visits, custom, centers, rates, pinfix}, album[...] thumbnails, full[...] photos */
+export async function readMap() {
+  const r = await readDatabase(MAP);
+  const st = (r.data.kv && r.data.kv.st) || null;
+  const album = r.data.album || {};
+  const full = r.data.full || {};
+  const visits = (st && st.visits) || {};
+  return {
+    exists: r.exists, version: r.version, error: r.error,
+    state: st, album, full,
+    counts: {
+      sitesVisited: Object.keys(visits).filter(k => visits[k] && visits[k].n > 0).length,
+      customSites: (st && Array.isArray(st.custom)) ? st.custom.length : 0,
+      centres: (st && Array.isArray(st.centers)) ? st.centers.length : 0,
+      albumPhotos: Object.keys(album).length
+    }
+  };
+}
+
+/* The earlier /diver/ prototype kept its profile in localStorage. Read only. */
+export function readPrototype() {
+  try {
+    const raw = localStorage.getItem(PROTOTYPE_KEY);
+    if (!raw) return { exists: false };
+    const data = JSON.parse(raw);
+    return { exists: true, data, size: raw.length };
+  } catch (e) {
+    return { exists: false, error: String(e) };
+  }
+}
+
+/* Backup files in the exact formats the old pages export, so the old pages can restore them. */
+export function logbookBackupFile(lb) {
+  return {
+    format: 'pinkwhale-logbook', version: 1, exported: new Date().toISOString(),
+    settings: (lb.raw && lb.raw.settings) || {}, dives: lb.dives, photos: lb.photos
+  };
+}
+
+export function mapBackupFile(mp) {
+  return {
+    format: 'pinkwhale-map', version: 1, exported: new Date().toISOString(),
+    state: mp.state || {}, album: mp.album, full: mp.full
+  };
+}

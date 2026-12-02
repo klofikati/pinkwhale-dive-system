@@ -1,6 +1,6 @@
 /* Pinkwhale Club service worker. Network first for pages (so updates show at once), cached copy when offline. */
-const V = 'pwc-20261125060000';
-const CORE = ['/', '/book/', '/logbook/', '/style.css', '/slides.js', '/img/whale-logo.png', '/icons/icon-192.png', '/offline/', '/divemap/', '/data/dive-sites.json'];
+const V = 'pwc-20261202-m1';
+const CORE = ['/', '/book/', '/logbook/', '/style.css', '/slides.js', '/img/whale-logo.png', '/icons/icon-192.png', '/offline/', '/divemap/', '/data/dive-sites.json', '/diver/', '/diver/diver.css?v=m1', '/diver/js/app.js?v=m1', '/diver/js/core/db.js', '/diver/js/core/legacy.js', '/diver/js/core/snapshot.js', '/diver/js/core/ui.js', '/diver/js/screens/home.js'];
 const TILES = 'pwc-tiles';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
