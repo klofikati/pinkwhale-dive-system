@@ -1,6 +1,6 @@
 /* Pinkwhale Club service worker. Network first for pages (so updates show at once), cached copy when offline. */
-const V = 'pwc-20261202-v6c1';
-const CORE = ['/', '/book/', '/logbook/', '/style.css', '/slides.js', '/img/whale-logo.png', '/icons/icon-192.png', '/offline/', '/divemap/', '/data/dive-sites.json', '/diver/', '/diver/diver.css?v=6', '/diver/diver.js?v=6', '/diver/js/safety.js?v=6', '/diver/js/core/db.js', '/diver/js/core/legacy.js', '/diver/js/core/snapshot.js', '/diver/js/core/ui.js', '/dive-centre/', '/dive-centre/centre.css?v=6c1', '/dive-centre/centre.js?v=6c1', '/dive-centre/rules.js?v=6c1', '/dive-centre/store.js?v=6c1'];
+const V = 'pwc-20261202-v6c2';
+const CORE = ['/', '/book/', '/logbook/', '/style.css', '/slides.js', '/img/whale-logo.png', '/icons/icon-192.png', '/offline/', '/divemap/', '/data/dive-sites.json', '/diver/', '/diver/diver.css?v=6', '/diver/diver.js?v=6', '/diver/js/safety.js?v=6', '/diver/js/core/db.js', '/diver/js/core/legacy.js', '/diver/js/core/snapshot.js', '/diver/js/core/ui.js', '/dive-centre/', '/dive-centre/centre.css?v=6c2', '/dive-centre/centre.js?v=6c2', '/dive-centre/rules.js?v=6c2', '/dive-centre/store.js?v=6c2'];
 const TILES = 'pwc-tiles';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));

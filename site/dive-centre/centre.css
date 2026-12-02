@@ -71,3 +71,19 @@ html[data-theme=dark] .dctabs a,html[data-theme=dark] .dcpv{background:#2a2f5a;c
 html[data-theme=dark] .dcb.grey{background:#2a2f5a;color:#e8eaf6}
 html[data-theme=dark] .dcplan summary{color:#7fb6ff}
 html[data-theme=dark] .dcaltrow{border-color:#2a2f5a}
+/* Exception & Acknowledgement Record */
+.dcbadge.blue{background:#e4effc;color:#11468C}
+.dcnotif{background:#fff0f7;border:1px solid #f7b6d5;border-radius:12px;padding:.6rem .9rem;margin-bottom:.6rem;font-size:.9rem}
+.dcnotif b{display:block;margin-bottom:.2rem}.dcnotif a{display:block;color:#b0135f;padding:.2rem 0}
+.dcdisc{background:#fff8e6;border:1px solid #f0d58f;border-radius:12px;padding:.6rem .8rem;margin-top:.6rem}
+.dcdisc small{color:#666;font-weight:400}.dcdisc .dcreasons{margin:.3rem 0}
+.dcq{margin:.35rem 0 0;font-size:.88rem}
+.dcoutc{margin-top:.6rem;border-top:1px solid #eef0f8;padding-top:.4rem}.dcoutc summary{cursor:pointer;font-weight:600;color:#11468C;padding:.3rem 0}
+.dcouts{list-style:none;padding:0;margin:.3rem 0;font-size:.86rem}.dcouts li{background:#f6f8fd;border-radius:10px;padding:.45rem .7rem;margin:.3rem 0}.dcouts small{color:#666}
+.dcout{margin-top:.4rem}
+html[data-theme=dark] .dcnotif{background:#2a1530;border-color:#6b2a55}html[data-theme=dark] .dcnotif a{color:#ff8cc6}
+html[data-theme=dark] .dcdisc{background:#2a2410;border-color:#6b5a20}
+html[data-theme=dark] .dcouts li{background:#1c2048}html[data-theme=dark] .dcoutc{border-color:#2a2f5a}html[data-theme=dark] .dcoutc summary{color:#7fb6ff}
+html[data-theme=dark] .dcdisc small,html[data-theme=dark] .dcouts small{color:#a7adcf}
+html[data-theme=dark] .dcbadge.blue{background:#1c2f55;color:#cfe0ff}
+.dcsug{display:inline-block;margin-top:.15rem;color:#14663a;font-size:.86rem}html[data-theme=dark] .dcsug{color:#8fe0b0}

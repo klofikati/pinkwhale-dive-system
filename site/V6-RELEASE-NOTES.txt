@@ -19,12 +19,15 @@ Unchanged: logbook/, divemap/, data/ and every other page (identical to V52).
 Tests: node tests/run_v6.cjs in the GitHub repo (39 of 39 pass).
 
 V6 Demo Dive Centre (branch V6-demo-centre, 2 Dec 2026)
-- New /dive-centre/ page: fictional demo centre (trips, divers, sites, demo rules, demo data).
-- Three-party decisions on warnings: diver first, then the trip's lead instructor (required),
-  then management (optional, can refuse). Any refusal stops the dive; nothing overrides a refusal.
-- Hard stops (over 40 m, over 30 m without deep training, penetration without training) cannot be
-  acknowledged; the page offers alternatives (another trip within limits, or a restricted group).
-- Plan changes create a new plan version; earlier decisions and warnings stay in the history.
+- New /dive-centre/ page: fictional demo centre (trips, divers, sites, how it works, demo data).
+- Dive Standards Exception & Acknowledgement Record (Ati's correction): the system never blocks a dive.
+  It shows each discrepancy to the diver with the reason and a suggestion, then records Yes/No answers
+  from the diver, the lead instructor and dive centre management independently, in any order, with
+  name, role and time. Missing answers stay visible; answers are never overwritten or hidden.
+- Staff record what actually happened (dived as planned, changed plan, did not dive, other), even
+  without all answers; the answers at that moment are saved with it.
+- Plan changes create a new plan version; earlier discrepancies, answers and outcomes stay in the history.
+- Never changes a diver's certification; the record is not a qualification.
 - Stored only under localStorage key pwc_demo_centre_v1. Never touches logbook, map or Diver Profile data.
-- Homepage app menu link, service worker pwc-20261202-v6c1 caches the page for offline use.
+- Homepage app menu link, service worker pwc-20261202-v6c2 caches the page for offline use.
 - wrangler.jsonc added for the development Worker build only (no routes, no custom domain).

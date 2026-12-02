@@ -26,14 +26,16 @@ export function seed() {
     newTrip({ id: 't2', name: 'Blue Drop wall', siteId: 's3', date: day(1), leadInstructorId: 'i2', plan: { depth: 22, activity: 'wall' }, diverIds: ['d1', 'd2', 'd3'] }),
     newTrip({ id: 't3', name: 'Wreck penetration (trained divers)', siteId: 's2', date: day(2), leadInstructorId: 'i1', plan: { depth: 28, activity: 'wreck-penetration' }, diverIds: ['d4', 'd2'] })
   ];
-  return { app: 'pwc-demo-centre', v: 1, created: new Date().toISOString(), people, sites, trips };
+  return { app: 'pwc-demo-centre', v: 2, created: new Date().toISOString(), people, sites, trips };
 }
 
 export function newTrip({ id, name, siteId, date, leadInstructorId, plan, diverIds }) {
   return {
     id, name, siteId, date, leadInstructorId, diverIds: diverIds || [],
     planVersion: 1, plans: { 1: { ...plan, at: new Date().toISOString() } },
-    decisions: { 1: {} },          // decisions[planVersion][diverId] = {diver, instructor, manager}
+    responses: { 1: {} },          // responses[planVersion][diverId] = {diver, instructor, manager}; never overwritten
+    notices: { 1: {} },            // notices[planVersion][diverId] = {at, reasons}: when the discrepancy was shown
+    outcomes: [],                  // append-only: what actually happened, recorded by staff
     history: []                    // append-only; never cleared
   };
 }
@@ -43,11 +45,24 @@ export function load() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw);
-      if (s && s.app === 'pwc-demo-centre' && Array.isArray(s.trips) && Array.isArray(s.people)) return s;
+      if (s && s.app === 'pwc-demo-centre' && Array.isArray(s.trips) && Array.isArray(s.people)) return upgrade(s);
     }
   } catch (e) { /* fall through to fresh demo */ }
   const s = seed();
   save(s);
+  return s;
+}
+
+/* Earlier demo builds used "decisions". Keep that data (nothing is dropped), just add the new fields. */
+function upgrade(s) {
+  for (const t of s.trips) {
+    if (!t.responses) t.responses = t.decisions || { [t.planVersion]: {} };
+    delete t.decisions;
+    if (!t.notices) t.notices = {};
+    if (!t.outcomes) t.outcomes = [];
+    if (!t.history) t.history = [];
+  }
+  s.v = 2;
   return s;
 }
 

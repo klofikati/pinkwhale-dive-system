@@ -14,46 +14,46 @@ const ok = (c, n, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c || !x ? '
 
 async function unit() {
   const R = await import(path.join(ROOT, 'site/dive-centre/rules.js'));
-  const ow = { id: 'd1', role: 'diver', certDepth: 18, training: [], lastDive: '2026-11-20' };
-  const aow = { id: 'd2', role: 'diver', certDepth: 30, training: ['deep'], lastDive: '2026-11-20' };
+  const ow = { id: 'd1', role: 'diver', certDepth: 18, training: [], dives: 40, lastDive: '2026-11-20' };
+  const aow = { id: 'd2', role: 'diver', certDepth: 30, training: ['deep'], dives: 40, lastDive: '2026-11-20' };
   const now = new Date('2026-12-02');
   const trip = { leadInstructorId: 'i1' };
   const diver = { id: 'd1', role: 'diver' }, lead = { id: 'i1', role: 'instructor' }, other = { id: 'i2', role: 'instructor' }, mgr = { id: 'm1', role: 'manager' };
   const y = { value: 'yes' }, n = { value: 'no' };
 
-  const adv = R.checkDiver({ depth: 24, activity: 'reef' }, ow, now);
-  ok(adv.level === 'advisory' && adv.reasons[0].rule === 'over-limit', 'U1 OW at 24 m is a warning (over cert depth)');
-  ok(R.checkDiver({ depth: 16, activity: 'reef' }, ow, now).level === 'ok', 'U2 OW at 16 m is clear');
-  ok(R.checkDiver({ depth: 32, activity: 'reef' }, ow, now).level === 'hard', 'U3 32 m without deep training is a hard stop');
-  ok(R.checkDiver({ depth: 42, activity: 'reef' }, aow, now).level === 'hard', 'U4 over 40 m is a hard stop even with deep training');
-  ok(R.checkDiver({ depth: 20, activity: 'wreck-penetration' }, aow, now).level === 'hard', 'U5 penetration without training is a hard stop');
-  ok(R.checkDiver({ depth: 12, activity: 'reef' }, { ...ow, lastDive: '2025-01-01' }, now).reasons.some(r => r.rule === 'inactive'), 'U6 no dive in 12 months gives a refresher warning');
-  ok(R.checkDiver({ depth: 20, activity: 'reef' }, { ...ow }, now).reasons[0].detail.includes('20 m'), 'U7 uses the planned depth, not site max');
+  const disc = R.checkDiver({ depth: 24, activity: 'reef' }, ow, now);
+  ok(disc.discrepancy && disc.reasons[0].rule === 'over-limit', 'U1 OW at 24 m shows a discrepancy');
+  ok(disc.reasons.every(r => r.text && r.suggest), 'U2 every discrepancy has a reason and a suggestion');
+  ok(!R.checkDiver({ depth: 16, activity: 'reef' }, ow, now).discrepancy, 'U3 OW at 16 m has no discrepancy');
+  ok(R.checkDiver({ depth: 42, activity: 'reef' }, aow, now).reasons[0].rule === 'over-40', 'U4 over 40 m is detected');
+  ok(R.checkDiver({ depth: 20, activity: 'wreck-penetration' }, aow, now).reasons.some(r => r.rule === 'penetration'), 'U5 penetration without training is detected');
+  ok(R.checkDiver({ depth: 12, activity: 'reef' }, { ...ow, lastDive: '2025-01-01' }, now).reasons.some(r => r.rule === 'inactive'), 'U6 no dive in 12 months is detected');
+  ok(R.checkDiver({ depth: 12, activity: 'reef' }, { ...ow, dives: 6 }, now, { maxDepth: 100 }).reasons.some(r => r.rule === 'site-experience'), 'U7 site beyond experience is detected');
+  ok(R.checkDiver({ depth: 20, activity: 'reef' }, ow, now, { maxDepth: 100 }).reasons[0].detail.includes('20 m'), 'U8 uses the planned depth, not the site max');
 
-  // Clearance
-  ok(R.clearance(adv, {}).state === 'waiting' && R.clearance(adv, {}).next === 'diver', 'U8 warning waits for the diver first');
-  ok(R.clearance(adv, { diver: n }).state === 'refused', 'U9 diver refusal = cannot dive');
-  ok(R.clearance(adv, { diver: y, instructor: n, manager: y }).state === 'refused', 'U10 instructor refusal = cannot dive even if management approves');
-  ok(R.clearance(adv, { diver: y, manager: y }).state === 'waiting', 'U11 instructor approval is mandatory (management alone is not enough)');
-  ok(R.clearance(adv, { diver: y, instructor: y }).state === 'approved', 'U12 diver + instructor = approved');
-  ok(R.clearance(adv, { diver: y, instructor: y, manager: n }).state === 'refused', 'U13 management can refuse');
-  ok(R.clearance(adv, { diver: y, instructor: y, manager: y }).label.includes('management'), 'U14 management approval recorded in the result');
-  const hard = R.checkDiver({ depth: 32, activity: 'reef' }, ow, now);
-  ok(R.clearance(hard, { diver: y, instructor: y, manager: y }).state === 'blocked', 'U15 hard stop cannot be acknowledged away');
-
-  // canDecide
-  ok(R.canDecide('diver', diver, trip, 'd1', adv, {}) === null, 'U16 diver may answer for themselves');
-  ok(R.canDecide('diver', lead, trip, 'd1', adv, {}) !== null, 'U17 instructor cannot answer for the diver');
-  ok(R.canDecide('instructor', lead, trip, 'd1', adv, {}) !== null, 'U18 instructor must wait for the diver');
-  ok(R.canDecide('instructor', other, trip, 'd1', adv, { diver: y }) !== null, 'U19 only the trip lead instructor decides');
-  ok(R.canDecide('instructor', lead, trip, 'd1', adv, { diver: y }) === null, 'U20 lead instructor decides after the diver');
-  ok(R.canDecide('manager', mgr, trip, 'd1', adv, { diver: y, instructor: n }) !== null, 'U21 management cannot override an instructor refusal');
-  ok(R.canDecide('manager', mgr, trip, 'd1', adv, { diver: y }) !== null, 'U22 management cannot decide before the instructor');
-  ok(R.canDecide('manager', lead, trip, 'd1', adv, { diver: y, instructor: y }) !== null, 'U23 instructor cannot record the management decision');
-  ok(R.canDecide('instructor', lead, trip, 'd1', adv, { diver: y, instructor: y }) !== null, 'U24 a decision cannot be changed once recorded');
-  ok(R.canDecide('diver', diver, trip, 'd1', hard, {}) !== null, 'U25 no decisions on a hard stop');
-  const rp = R.restrictedPlan({ depth: 28, activity: 'wreck-penetration' }, ow);
-  ok(rp.depth === 18 && rp.activity === 'wreck-exterior' && R.checkDiver(rp, ow, now).level === 'ok', 'U26 restricted plan is within limits');
+  // Nothing ever blocks
+  const big = R.checkDiver({ depth: 45, activity: 'wreck-penetration' }, ow, now);
+  ok(!JSON.stringify(R.recordStatus(big, {})).includes('blocked'), 'U9 even the biggest discrepancy is not "blocked"');
+  ok(R.canRespond('diver', diver, trip, 'd1', big, {}) === null, 'U10 diver can still answer on a big discrepancy');
+  // Independent answers, any order
+  ok(R.canRespond('manager', mgr, trip, 'd1', disc, {}) === null, 'U11 management can answer first');
+  ok(R.canRespond('instructor', lead, trip, 'd1', disc, {}) === null, 'U12 instructor can answer before the diver');
+  ok(R.canRespond('instructor', lead, trip, 'd1', disc, { diver: n }) === null, 'U13 a diver No does not stop the instructor answering');
+  ok(R.canRespond('manager', mgr, trip, 'd1', disc, { diver: y, instructor: n }) === null, 'U14 an instructor No does not stop management answering');
+  ok(R.canRespond('diver', diver, trip, 'd1', disc, { instructor: n, manager: n }) === null, 'U15 No answers do not stop the diver answering');
+  // Identity and no overwriting
+  ok(R.canRespond('diver', lead, trip, 'd1', disc, {}) !== null, 'U16 nobody else can answer for the diver');
+  ok(R.canRespond('instructor', other, trip, 'd1', disc, {}) !== null, 'U17 only the trip lead instructor answers');
+  ok(R.canRespond('manager', lead, trip, 'd1', disc, {}) !== null, 'U18 instructor cannot answer for management');
+  ok(R.canRespond('instructor', lead, trip, 'd1', disc, { instructor: n }) !== null, 'U19 an answer is never overwritten');
+  ok(R.canRespond('diver', diver, trip, 'd1', R.checkDiver({ depth: 12, activity: 'reef' }, ow, now), {}) !== null, 'U20 no answers needed without a discrepancy');
+  // Status shows disagreement and missing answers
+  let st = R.recordStatus(disc, { diver: y, instructor: n });
+  ok(st.state === 'disagreement' && st.no.includes('instructor') && st.missing.includes('manager'), 'U21 disagreement and missing answer both visible');
+  st = R.recordStatus(disc, { diver: y, instructor: y, manager: y });
+  ok(st.state === 'acknowledged' && st.label.includes('all three'), 'U22 all three Yes recorded as acknowledged');
+  ok(R.recordStatus(disc, { manager: y }).missing.join() === 'diver,instructor', 'U23 missing responses listed');
+  ok(R.canRecordOutcome(lead) === null && R.canRecordOutcome(mgr) === null && R.canRecordOutcome(diver) !== null, 'U24 staff record what happened');
 }
 
 const dbNames = page => page.evaluate(async () => (await indexedDB.databases()).map(d => d.name).sort());
@@ -93,61 +93,68 @@ async function browserTests(browser) {
     ok(await p.isVisible('text=Everything here is fictional'), 'B1 demo banner visible');
     ok(!(await p.content()).includes('Phi Phi'), 'B1 no Phi Phi sample data');
     ok((await p.locator('.dctrip').count()) === 3, 'B1 three demo trips listed');
+    const seedPeople = (await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_demo_centre_v1')))).people;
 
-    // Trip 1: Morning wreck dive, 24 m. Alex (OW 18 m) gets a warning.
+    // Trip 1: Morning wreck dive, 24 m. Alex (OW 18 m) has a discrepancy.
+    const ls = () => p.evaluate(() => JSON.parse(localStorage.getItem('pwc_demo_centre_v1')));
     await p.click('text=Morning wreck dive'); await p.waitForSelector('#diver-d1');
     const t1 = await p.evaluate(() => location.hash.split('/')[1]);
-    ok((await diverCard(p, 'd1').textContent()).includes('Waiting for the diver'), 'B1 Alex waits for the diver decision');
-    ok((await diverCard(p, 'd2').textContent()).includes('Within limits'), 'B1 Sam is within limits');
-    ok((await p.locator('.dchist').textContent()).includes('Alex Morgan: Warning'), 'B1 warning written to history');
-    // Instructor cannot act first
-    ok((await diverCard(p, 'd1').locator('button[data-role=instructor]').count()) === 0, 'B1 instructor has no buttons before the diver answers');
-    await act(p, 'd1');
-    await diverCard(p, 'd1').locator('button[data-role=diver][data-value=yes]').click();
-    await act(p, 'i2');
-    ok((await diverCard(p, 'd1').locator('button[data-role=instructor]').count()) === 0, 'B1 a non-lead instructor cannot decide');
-    await act(p, 'i1');
-    await diverCard(p, 'd1').locator('button[data-role=instructor][data-value=no]').click();
     let txt = await diverCard(p, 'd1').textContent();
-    ok(txt.includes('lead instructor refused'), 'B1 instructor refusal = cannot dive');
-    ok(txt.includes('Marta Vega (Lead instructor)') && txt.includes('Alex Morgan (Diver)'), 'B1 names and roles recorded');
-    await act(p, 'm1');
-    ok((await diverCard(p, 'd1').locator('button[data-act=decide]').count()) === 0, 'B1 management has no button to override the refusal');
-    // Force attempt via storage-level call path: click handler re-checks canDecide
-    const forced = await p.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'decide'; b.dataset.trip = location.hash.split('/')[1]; b.dataset.diver = 'd1'; b.dataset.role = 'manager'; b.dataset.value = 'yes'; document.getElementById('dcview').appendChild(b); b.click(); return JSON.parse(localStorage.getItem('pwc_demo_centre_v1')); });
-    const tt = forced.trips.find(t => t.id === t1);
-    ok(!tt.decisions[1].d1.manager, 'B1 forced management approval is rejected and not stored');
-    ok(await p.isVisible('text=A refusal cannot be overridden'), 'B1 rejection reason shown');
-    ok(tt.decisions[1].d1.diver.by.id === 'd1' && tt.decisions[1].d1.instructor.by.role === 'instructor' && /T\d\d:/.test(tt.decisions[1].d1.instructor.at), 'B1 decision stores id, role and timestamp');
-    // Alternatives shown for refused diver
-    ok(await diverCard(p, 'd1').locator('text=Alternatives').isVisible(), 'B1 alternatives offered after refusal');
+    ok(txt.includes('Discrepancy: waiting for Diver, Lead instructor, Dive centre management'), 'B1 Alex: discrepancy with all answers missing');
+    ok(txt.includes('Why:') && txt.includes('Suggestion:') && txt.includes('shown to the diver'), 'B1 reason, suggestion and notification time shown');
+    ok(txt.includes('does not change the diver') , 'B1 states the record is not a qualification');
+    ok((await diverCard(p, 'd2').textContent()).includes('No discrepancy found'), 'B1 Sam has no discrepancy');
+    ok((await p.locator('.dchist').textContent()).includes('Alex Morgan notified'), 'B1 original discrepancy written to history');
+    // Notifications for the diver
+    await act(p, 'd1');
+    ok((await p.locator('.dcnotif').textContent()).includes('Morning wreck dive: Alex Morgan'), 'B1 diver sees a notification');
+    // Management answers first, then the instructor says No, then diver says Yes: all recorded
+    await act(p, 'm1'); await diverCard(p, 'd1').locator('button[data-party=manager][data-value=yes]').click();
+    await act(p, 'i1'); await diverCard(p, 'd1').locator('button[data-party=instructor][data-value=no]').click();
+    await act(p, 'd1'); await diverCard(p, 'd1').locator('button[data-party=diver][data-value=yes]').click();
+    txt = await diverCard(p, 'd1').textContent();
+    ok(txt.includes('Disagreement recorded: Lead instructor said No'), 'B1 disagreement shown, not hidden');
+    ok(txt.includes('Yes · Lina Park (Dive centre management)') && txt.includes('No · Marta Vega (Lead instructor)') && txt.includes('Yes · Alex Morgan (Diver)'), 'B1 all three answers recorded with names and roles');
+    ok(!txt.includes('Not allowed') && !txt.toLowerCase().includes('cannot dive'), 'B1 nothing blocks the dive');
+    let s1 = await ls(); let tt = s1.trips.find(t => t.id === t1);
+    ok(['diver', 'instructor', 'manager'].every(r => tt.responses[1].d1[r] && tt.responses[1].d1[r].by.id && tt.responses[1].d1[r].by.role && /T\d\d:/.test(tt.responses[1].d1[r].at)), 'B1 each answer stores id, role and timestamp');
+    // Try to overwrite the instructor answer with a forced click
+    await act(p, 'i1');
+    ok((await diverCard(p, 'd1').locator('button[data-party=instructor]').count()) === 0, 'B1 no button to change an answer');
+    await p.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'respond'; b.dataset.trip = location.hash.split('/')[1]; b.dataset.diver = 'd1'; b.dataset.party = 'instructor'; b.dataset.value = 'yes'; document.getElementById('dcview').appendChild(b); b.click(); });
+    s1 = await ls(); tt = s1.trips.find(t => t.id === t1);
+    ok(tt.responses[1].d1.instructor.value === 'no', 'B1 forced overwrite rejected, the No is kept');
+    // Staff record what actually happened, with the answers at that moment
+    await diverCard(p, 'd1').locator('summary:has-text("What actually happened")').click();
+    await diverCard(p, 'd1').locator('select[name=value]').selectOption('dived-as-planned');
+    await diverCard(p, 'd1').locator('input[name=note]').fill('Dived with a different instructor');
+    await diverCard(p, 'd1').locator('form[data-form=outcome] button').click();
+    txt = await diverCard(p, 'd1').textContent();
+    ok(txt.includes('Dived as planned') && txt.includes('Answers at that time: Diver: Yes, Lead instructor: No, Dive centre management: Yes'), 'B1 outcome recorded with the answers at that time');
+    // Outcome with missing answers (Sam on trip 3, penetration, nobody answered)
+    await p.goto(BASE + '/dive-centre/#trip/t3'); await p.waitForSelector('#diver-d2');
+    await diverCard(p, 'd2').locator('summary:has-text("What actually happened")').click();
+    await diverCard(p, 'd2').locator('select[name=value]').selectOption('dived-as-planned');
+    await diverCard(p, 'd2').locator('form[data-form=outcome] button').click();
+    ok((await diverCard(p, 'd2').textContent()).includes('Diver: no response, Lead instructor: no response, Dive centre management: no response'), 'B1 outcome can be recorded with missing answers, and they are shown');
+    // Diver cannot record outcomes
+    await act(p, 'd2'); ok((await diverCard(p, 'd2').locator('form[data-form=outcome]').count()) === 0, 'B1 divers cannot record the outcome');
+    await act(p, 'i1');
 
-    // Plan change keeps history and old decisions
-    const histBefore = (await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_demo_centre_v1')))).trips.find(t => t.id === t1).history.length;
+    // Plan change keeps history and earlier answers
+    await p.goto(BASE + '/dive-centre/#trip/' + t1); await p.waitForSelector('#diver-d1');
+    const histBefore = (await ls()).trips.find(t => t.id === t1).history.length;
     await p.click('text=Change the plan'); await p.fill('form[data-form=plan] input[name=depth]', '20'); await p.click('text=Save new plan version');
-    const s2 = await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_demo_centre_v1')));
-    const t1b = s2.trips.find(t => t.id === t1);
-    ok(t1b.planVersion === 2 && t1b.decisions[1].d1.instructor.value === 'no', 'B1 plan v2 created, v1 decisions kept');
-    ok(t1b.history.length > histBefore && t1b.history.some(h => h.type === 'warning' && h.planVersion === 1), 'B1 history not wiped on plan change');
-    ok((await diverCard(p, 'd1').textContent()).includes('Waiting for the diver'), 'B1 new plan version asks again');
-    // Full approval path on v2
-    await act(p, 'd1'); await diverCard(p, 'd1').locator('button[data-role=diver][data-value=yes]').click();
-    await act(p, 'i1'); await diverCard(p, 'd1').locator('button[data-role=instructor][data-value=yes]').click();
-    ok((await diverCard(p, 'd1').textContent()).includes('Approved with acknowledged warning (diver and instructor)'), 'B1 approved after diver + instructor');
-    await act(p, 'm1'); await diverCard(p, 'd1').locator('button[data-role=manager][data-value=no]').click();
-    ok((await diverCard(p, 'd1').textContent()).includes('management refused'), 'B1 management can still refuse');
+    const t1b = (await ls()).trips.find(t => t.id === t1);
+    ok(t1b.planVersion === 2 && t1b.responses[1].d1.instructor.value === 'no', 'B1 plan v2 created, v1 answers kept');
+    ok(t1b.history.length > histBefore && t1b.history.some(h => h.type === 'discrepancy' && h.planVersion === 1) && t1b.history.some(h => h.type === 'discrepancy' && h.planVersion === 2), 'B1 history kept and the new discrepancy is recorded');
+    ok(t1b.outcomes.length === 1, 'B1 outcome kept after plan change');
+    ok((await diverCard(p, 'd1').textContent()).includes('waiting for Diver'), 'B1 new plan version asks everyone again');
     // Depth beyond site max rejected
     await p.click('text=Change the plan'); await p.fill('form[data-form=plan] input[name=depth]', '45'); await p.click('text=Save new plan version');
     ok(await p.isVisible('text=Planned depth must be between'), 'B1 depth beyond site maximum rejected');
-
-    // Hard stop: trip 3 (penetration). Sam has no penetration training.
-    await p.goto(BASE + '/dive-centre/#trips'); await p.click('text=Wreck penetration (trained divers)'); await p.waitForSelector('#diver-d2');
-    txt = await diverCard(p, 'd2').textContent();
-    ok(txt.includes('Not allowed on this plan') && (await diverCard(p, 'd2').locator('button[data-act=decide]').count()) === 0, 'B1 hard stop: no consent buttons');
-    await act(p, 'i1');
-    await diverCard(p, 'd2').locator('button[data-act=restricted]').click();
-    await p.waitForSelector('#diver-d2');
-    ok((await p.locator('.dchead h2').textContent()).includes('restricted group') && (await diverCard(p, 'd2').textContent()).includes('Within limits'), 'B1 restricted group created and diver moved');
+    // Certification never changed
+    ok(JSON.stringify((await ls()).people) === JSON.stringify(seedPeople), 'B1 divers\' certification data never changed');
 
     // Remove diver: inline two-step, no popups
     await diverCard(p, 'd2').locator('button[data-act=askremove]').click();
@@ -157,10 +164,10 @@ async function browserTests(browser) {
     await p.goto(BASE + '/dive-centre/#new'); await p.fill('input[name=name]', 'Test <b>trip</b>'); await p.check('input[value=d5]'); await p.fill('input[name=depth]', '15'); await p.click('text=Create trip');
     await p.waitForSelector('#diver-d5');
     ok((await p.locator('.dchead h2').innerHTML()).includes('&lt;b&gt;'), 'B1 user text is escaped');
-    ok((await diverCard(p, 'd5').textContent()).includes('Waiting for the diver'), 'B1 Junior OW (12 m) gets a warning at 15 m');
+    ok((await diverCard(p, 'd5').textContent()).includes('Discrepancy'), 'B1 Junior OW (12 m) gets a discrepancy at 15 m');
     // Reset: inline confirm
     await p.goto(BASE + '/dive-centre/#data'); await p.click('text=Reset demo'); await p.click('text=Yes, reset the demo');
-    ok((await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_demo_centre_v1')).trips.length)) === 3, 'B1 reset restores demo data');
+    ok((await ls()).trips.length === 3, 'B1 reset restores demo data');
     ok(dialogs === 0, 'B1 no browser popups used', String(dialogs));
 
     const idb = await p.evaluate(() => window.__idb);
@@ -191,7 +198,7 @@ async function browserTests(browser) {
   { const c = await browser.newContext(); c.setDefaultTimeout(15000); const p = await c.newPage();
     await p.goto(BASE + '/'); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(1500);
     const keys = await p.evaluate(async () => { const k = await caches.keys(); const c = await caches.open(k.find(x => x.startsWith('pwc-2'))); return (await c.keys()).map(r => new URL(r.url).pathname + new URL(r.url).search); });
-    ok(['/dive-centre/', '/dive-centre/centre.js?v=6c1', '/dive-centre/rules.js?v=6c1', '/dive-centre/store.js?v=6c1', '/dive-centre/centre.css?v=6c1'].every(k => keys.includes(k)), 'B3 dive centre files pre-cached', keys.filter(k => k.includes('centre')).join(','));
+    ok(['/dive-centre/', '/dive-centre/centre.js?v=6c2', '/dive-centre/rules.js?v=6c2', '/dive-centre/store.js?v=6c2', '/dive-centre/centre.css?v=6c2'].every(k => keys.includes(k)), 'B3 dive centre files pre-cached', keys.filter(k => k.includes('centre')).join(','));
     await c.setOffline(true);
     for (const u of ['/dive-centre/', '/logbook/', '/divemap/', '/diver/']) {
       await p.goto(BASE + u).catch(() => {}); await p.waitForTimeout(900);
