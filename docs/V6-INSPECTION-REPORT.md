@@ -129,3 +129,35 @@ Backend (Workers + D1 + R2 + auth) is designed during V6 but built in V7, when a
 - Safety copy and backup files before any first write; old backup formats importable forever; no silent conversion.
 - `main` changes only through pull requests Ati approves. Baselines are frozen branches for rollback.
 - No real customer data, payments, notifications or bookings in the demo. No paid services without approval. No keys in the repo.
+
+## 10. Where Claude's M1 build is
+
+- Complete M1 build (on top of V52): branch **`claude-m1`**, commit 19402ad.
+  https://github.com/klofikati/pinkwhale-dive-system/tree/claude-m1
+  Files: `site/diver/js/core/db.js`, `legacy.js`, `snapshot.js`, `ui.js`, `site/diver/js/screens/home.js`, `site/diver/js/app.js`, `tests/run_m1.cjs` (75 tests), `tests/fixtures/`.
+- The same M1 core is already inside `development` (V6), used by the safety-copy card:
+  https://github.com/klofikati/pinkwhale-dive-system/tree/development/site/diver/js/core
+  and `site/diver/js/safety.js`.
+- What M1 does: opens the old logbook and map databases read-only without ever creating them (aborts the upgrade if missing), keeps a full safety copy with SHA-256 checksums in the new `pwc-diver` database (newest 3), and writes backup files in the exact `pinkwhale-logbook` v1 and `pinkwhale-map` v1 formats so the old pages can restore them.
+
+## 11. Review of ChatGPT's "V6 Demo Centre Workers" ZIP (received 2 Dec, 19:15)
+
+Contents: folder `pwc_v6_worker_package/` with `wrangler.jsonc` (Worker name `pinkwhale-dive-system-v6-demo`, assets `./public`), `src/index.js` (404 only), `public/` (= V5 + new `/dive-centre/` page + homepage link + `sw.js` entry), and two READMEs that contradict each other (one says Workers, one says Pages Direct Upload).
+
+Why the dashboard upload failed: a Worker with `wrangler.jsonc` cannot be uploaded as a ZIP in the dashboard. It needs `wrangler deploy` (terminal) or a Git connection. The ZIP also has a wrapper folder, so `index.html` is not at the root for a Pages upload either.
+
+`/diver/` in that ZIP is V5 unchanged, so it still has the phone layout bug, sharing ON by default, no safety copy etc. that `development` already fixes. Taking that ZIP as-is would undo those fixes.
+
+`/dive-centre/` (one 18 KB page, localStorage key `pwc_v6_demo_centre`):
+- Good: planned depth compared to diver limit (not the site maximum), isolated and resettable fictional data, diver "decline" blocks approvals, clear "demo only, not a clearance" wording, no sideways scroll at 360/390 px, no script errors.
+- Bugs against the brief, tested in Chromium:
+  1. **Instructor refusal does not block.** After "Instructor refuses", "Centre approves" and "Diver agrees" are still accepted and stored.
+  2. Instructor and centre can approve before the diver has answered.
+  3. Changing the plan wipes all decisions and the log (`t.decisions = {}`), so the original warning is not kept in the trip history.
+  4. The audit log has no identity of who decided, and sits in editable localStorage.
+  5. Everything is consentable, including wreck penetration without training and depth beyond the card (no hard stops).
+  6. Seed site "King Cruiser Wreck" is a real Koh Phi Phi site (Pinkwhale rule: no Phi Phi in new content). Use fictional or Roatán names.
+  7. Uses `prompt()`/`alert()` popups for core actions (poor on phones).
+  8. No `noindex`, does not register the service worker.
+
+**Verdict:** the idea and screen flow belong on `V6-demo-centre`, but not the ZIP as a whole. Proposal: bring `/dive-centre/` onto `V6-demo-centre` (on top of `development`, keeping V6's `/diver/`), fix the 8 points above as V6.5/V6.6, and use one `wrangler.jsonc` for the connected Worker `pinkwhale-dive-system` with `assets.directory = ./site`. Not merged yet, waiting for approval.
