@@ -143,7 +143,7 @@ function tripView(id) {
     </article>`;
   }).join('') || '<p class="dcempty">No divers on this trip yet.</p>';
   const notOn = S.people.filter(x => x.role === 'diver' && !t.diverIds.includes(x.id));
-  const hist = [...t.history].reverse().map(h => `<li><time>${esc(when(h.at))}</time> <span class="dcpv">v${h.planVersion}</span> <b>${esc(h.type)}</b> · ${esc(h.by.name)}${h.by.role !== 'system' ? ' (' + esc(h.by.role) + ')' : ''}<br>${esc(h.detail)}</li>`).join('');
+  const hist = [...t.history].filter(h => h.type !== 'outcome').reverse().map(h => `<li><time>${esc(when(h.at))}</time> <span class="dcpv">v${h.planVersion}</span> <b>${esc(h.type)}</b> · ${esc(h.by.name)}${h.by.role !== 'system' ? ' (' + esc(h.by.role) + ')' : ''}<br>${esc(h.detail)}</li>`).join('');
   return `<div class="dchead"><h2>${esc(t.name)}</h2><a class="dcb grey sm" href="#trips">All trips</a></div>
   <div class="dccard"><div class="dcrow"><span>Date</span><b>${esc(t.date)}</b></div><div class="dcrow"><span>Site</span><b>${esc(s ? s.name : '?')} (site max ${s ? s.maxDepth : '?'} m)</b></div><div class="dcrow"><span>Lead instructor</span><b>${esc(lead ? lead.name : '?')}</b></div><div class="dcrow"><span>Plan (version ${t.planVersion})</span><b>${p.depth} m · ${esc(ACTIVITIES[p.activity])}</b></div>
   <details class="dcplan"><summary>Change the plan</summary><form class="dcform" data-form="plan" data-trip="${t.id}">
