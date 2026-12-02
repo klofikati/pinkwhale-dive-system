@@ -6,3 +6,12 @@
 
 /* V5 unified diver identity */
 .identity-card{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 1rem;padding:1.1rem 1.25rem}.identity-card h3{margin:.15rem 0;font-size:1.1rem;letter-spacing:.04em}.identity-card .muted{margin:.25rem 0 0;font-size:.88rem}.identity-card .tag{white-space:nowrap}@media(max-width:640px){.identity-card{align-items:flex-start;flex-direction:column}}
+
+/* V6 fixes: phone layout (no sideways scrolling) */
+.layout>*{min-width:0}
+.content{min-width:0;overflow-wrap:anywhere}
+.panel-head{flex-wrap:wrap}
+@media(max-width:850px){.layout{grid-template-columns:minmax(0,1fr)}.tabs{max-width:100%;scrollbar-width:thin;scroll-snap-type:x proximity}.tab{scroll-snap-align:start}}
+#dvtoast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);background:#102d43;color:#fff;border-radius:10px;padding:11px 17px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 8px 30px #0002;max-width:calc(100vw - 32px);z-index:60}
+#dvtoast.on{opacity:1;transform:translate(-50%,0)}
+#safetyCard .detail-list b .text-btn{padding:0}

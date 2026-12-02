@@ -1,0 +1,5 @@
+# Keep Cloudflare test copies (*.pages.dev) out of Google. Does not affect pinkwhaleclub.com.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex

@@ -1,0 +1,19 @@
+PINKWHALE DIVER APP - DEVELOPMENT V6 (2 Dec 2026)
+Built on V5 (ChatGPT) and the safe base V52 (= live pinkwhaleclub.com). TEST ONLY: upload to pwc-diver-dev, never to "updated".
+
+Fixed from V5
+- Phone layout: no sideways scrolling at 360, 390 and 768 px on any tab.
+- Sharing switches start OFF (private by default).
+- Older profiles are converted only after a copy is kept (pwc_diver_profile_v1_original).
+- Honest certificate statuses: Self-declared / Evidence available (not reviewed yet). Nobody can mark their own card verified.
+- Profile backup: dated file name, share sheet on phones, reliable download on Safari and Firefox.
+- Switch changes are saved with error handling.
+- /diver/ now registers the service worker, so it works offline even if it is the first page opened.
+- Hidden from Google: noindex on /diver/, _headers keeps *.pages.dev out of search.
+
+Added from Claude's M1
+- Safety copy card: counts dives, photos and map data, keeps a full copy in the new pwc-diver database, downloads backup files in the exact logbook and map formats.
+- The logbook and map databases are only read, never changed (tested byte for byte).
+
+Unchanged: logbook/, divemap/, data/ and every other page (identical to V52).
+Tests: node tests/run_v6.cjs in the GitHub repo (39 of 39 pass).
