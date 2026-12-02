@@ -19,5 +19,5 @@ const assert=require('node:assert/strict');
  const S=await import('../site/dive-centre/store.js');
  const t=S.newTrip({id:'t1',name:'Test',siteId:'s1',date:'2026-12-03',leadInstructorId:'i1',plan:{depth:24},diverIds:['d1']});
  assert.deepEqual(t.responses,{1:{}});assert.deepEqual(t.notices,{1:{}});assert.equal(Object.hasOwn(t,'outcomes'),false);
- console.log('Dive Centre tests: 20 passed, 0 failed');
+ console.log('Dive Centre tests: 19 passed, 0 failed');
 })().catch(e=>{console.error(e);process.exit(1);});
