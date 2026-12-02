@@ -1,10 +1,6 @@
-/* Demo Dive Centre UI: Dive Standards Exception & Acknowledgement Record.
-   Documents what was known, what was communicated, who agreed, who disagreed and what happened.
-   It never blocks a dive and never changes a diver's certification.
-   Fictional demo data only, in its own localStorage key (see store.js). No popups: confirmations are inline.
-   Never touches the logbook, map or Diver Profile data. */
-import { ACTIVITIES, PARTIES, PARTY_LABEL, OUTCOMES, RULESET, checkDiver, recordStatus, canRespond, canRecordOutcome } from './rules.js?v=6c2';
-import { load, save, reset, log, newTrip } from './store.js?v=6c2';
+/* Simple pre-dive notification and independent responses. No after-dive report. */
+import { ACTIVITIES, PARTIES, PARTY_LABEL, checkDiver, recordStatus, canRespond } from './rules.js?v=6c3';
+import { load, save, reset, log, newTrip } from './store.js?v=6c3';
 
 const view = document.getElementById('dcview');
 let S = load();
@@ -16,14 +12,13 @@ const site = id => S.sites.find(s => s.id === id);
 const trip = id => S.trips.find(t => t.id === id);
 const actor = () => person(S.actorId) || person('i1');
 const plan = t => t.plans[t.planVersion];
-const check = (t, d) => checkDiver(plan(t), d, new Date(), site(t.siteId));
+const check = (t, d) => checkDiver(plan(t), d);
 const responsesFor = (t, dId) => ((t.responses[t.planVersion] || {})[dId]) || {};
 const noticeFor = (t, dId) => (t.notices[t.planVersion] || {})[dId];
 const when = iso => { try { return new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } };
 const today = () => new Date().toISOString().slice(0, 10);
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const NOTE = 'This record does not change the diver\'s certification and is not a qualification.';
-const answerWord = v => v === 'yes' ? 'Yes' : 'No';
+const answerWord = v => v === 'yes' ? 'Okay' : 'Not okay';
 
 function commit(msg) {
   ui.msg = save(S) ? (msg || '') : 'Could not save in this browser (storage full or blocked). Changes may be lost on reload.';
@@ -39,8 +34,8 @@ function notify(t, diverIds, by) {
     const d = person(dId); if (!d) continue;
     const c = check(t, d);
     if (!c.discrepancy || t.notices[v][dId]) continue;
-    t.notices[v][dId] = { at: new Date().toISOString(), reasons: c.reasons.map(r => `${r.text} ${r.detail} Suggestion: ${r.suggest}`) };
-    log(t, by, 'discrepancy', `${d.name} notified: ${c.reasons.map(r => `${r.text} ${r.detail} Suggestion: ${r.suggest}`).join(' | ')}`);
+    t.notices[v][dId] = { at: new Date().toISOString(), note: c.note };
+    log(t, by, 'notification', `${d.name}: ${c.note}`);
   }
 }
 
@@ -79,7 +74,7 @@ function tabs(active) {
 }
 
 function actingBar() {
-  const groups = { instructor: 'Instructors', manager: 'Management', diver: 'Divers' };
+  const groups = { instructor: 'Instructors', manager: 'Dive centre', diver: 'Divers' };
   const opts = Object.keys(groups).map(role => `<optgroup label="${groups[role]}">${S.people.filter(p => p.role === role).map(p =>
     `<option value="${p.id}"${p.id === S.actorId ? ' selected' : ''}>${esc(p.name)} (${esc(p.role)})</option>`).join('')}</optgroup>`).join('');
   const todo = pending(actor());
@@ -115,9 +110,9 @@ function tripForm() {
 }
 
 const QUESTION = {
-  diver: 'Do you still want to do this dive, knowing the reason above?',
-  instructor: 'Do you, as lead instructor, approve this diver on this plan?',
-  manager: 'Does dive centre management approve this diver on this plan?'
+  diver: 'Are you okay with this plan, knowing the notification above?',
+  instructor: 'Are you okay with this plan as the instructor?',
+  manager: 'Is the dive centre okay with this plan?'
 };
 
 function responseRow(t, d, party, chk, res, notice) {
@@ -127,23 +122,9 @@ function responseRow(t, d, party, chk, res, notice) {
     : `<span class="dcrec none">No response yet${notice ? ' · notified ' + esc(when(notice.at)) : ''}</span>`;
   let btns = '';
   if (!canRespond(party, actor(), t, d.id, chk, res)) {
-    btns = `<p class="dcq">${esc(QUESTION[party])}</p><div class="dcbtns"><button class="dcb green sm" data-act="respond" data-trip="${t.id}" data-diver="${d.id}" data-party="${party}" data-value="yes">Yes</button><button class="dcb red sm" data-act="respond" data-trip="${t.id}" data-diver="${d.id}" data-party="${party}" data-value="no">No</button></div>`;
+    btns = `<p class="dcq">${esc(QUESTION[party])}</p><div class="dcbtns"><button class="dcb green sm" data-act="respond" data-trip="${t.id}" data-diver="${d.id}" data-party="${party}" data-value="yes" >Okay</button><button class="dcb red sm" data-act="respond" data-trip="${t.id}" data-diver="${d.id}" data-party="${party}" data-value="no" >Not okay</button></div>`;
   }
   return `<div class="dcdec"><b>${esc(PARTY_LABEL[party])}</b>${shown}${btns}</div>`;
-}
-
-function outcomeBlock(t, d) {
-  const list = (t.outcomes || []).filter(o => o.diverId === d.id).slice().reverse().map(o =>
-    `<li><b>${esc(OUTCOMES[o.value] || o.value)}</b> <span class="dcpv">plan v${o.planVersion}</span> · ${esc(o.by.name)} (${esc(o.by.role)}) · ${esc(when(o.at))}${o.note ? `<br>${esc(o.note)}` : ''}<br><small>Answers at that time: ${esc(o.answersAtTime)}</small></li>`).join('');
-  const form = canRecordOutcome(actor()) ? '' : `<form class="dcform dcout" data-form="outcome" data-trip="${t.id}" data-diver="${d.id}">
-      <label>What happened<select name="value">${Object.entries(OUTCOMES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
-      <label>Note <small>(optional)</small><input name="note" maxlength="300" placeholder="e.g. dived to 18 m with the instructor"></label>
-      <div class="wall"><button class="dcb sm" type="submit">Record</button></div></form>`;
-  return `<details class="dcoutc"${list ? ' open' : ''}><summary>What actually happened${list ? '' : ' (not recorded yet)'}</summary>${list ? `<ul class="dcouts">${list}</ul>` : ''}${form || '<p class="dchint">Staff (instructors or management) record this.</p>'}</details>`;
-}
-
-function answersSummary(res) {
-  return PARTIES.map(p => `${PARTY_LABEL[p]}: ${res[p] ? answerWord(res[p].value) : 'no response'}`).join(', ');
 }
 
 function tripView(id) {
@@ -153,12 +134,11 @@ function tripView(id) {
   const diversHtml = t.diverIds.map(dId => {
     const d = person(dId); if (!d) return '';
     const chk = check(t, d), res = responsesFor(t, dId), st = recordStatus(chk, res), notice = noticeFor(t, dId);
-    const reasons = chk.reasons.map(r => `<li><b>Why:</b> ${esc(r.text)} <small>${esc(r.detail)}</small><br><span class="dcsug"><b>Suggestion:</b> ${esc(r.suggest)}</span></li>`).join('');
     return `<article class="dccard dcdiver" id="diver-${d.id}">
       <div class="dcdtop"><div><b>${esc(d.name)}</b><small>${esc(d.cert)} · cert depth ${d.certDepth} m · ${d.dives} dives · last dive ${esc(d.lastDive)}${d.training.length ? ' · training: ' + esc(d.training.join(', ')) : ''}</small></div>${badge(st)}</div>
-      ${chk.discrepancy ? `<div class="dcdisc"><b>Standards discrepancy</b>${notice ? ` <small>shown to the diver ${esc(when(notice.at))}</small>` : ''}<ul class="dcreasons">${reasons}</ul><p class="dchint">${NOTE}</p></div>
+      ${chk.discrepancy ? `<div class="dcdisc"><b>Potential standards issue</b><p>${esc(notice ? notice.note : chk.note)}</p><small>Notification recorded ${esc(when(notice && notice.at))}</small><p class="dchint">Informational only. The app does not decide whether this dive takes place.</p></div>
       ${PARTIES.map(party => responseRow(t, d, party, chk, res, notice)).join('')}` : ''}
-      ${outcomeBlock(t, d)}
+      ${!chk.discrepancy ? '<p class="dchint">No potential issue detected by this limited demo check.</p>' : ''}
       <div class="dcrm"><button class="dcb grey sm" data-act="askremove" data-trip="${t.id}" data-diver="${d.id}">Remove from trip</button></div>
     </article>`;
   }).join('') || '<p class="dcempty">No divers on this trip yet.</p>';
@@ -172,6 +152,7 @@ function tripView(id) {
     <p class="dchint wall">A new plan version asks everyone again. Earlier discrepancies and answers stay in the history.</p>
     <div class="wall"><button class="dcb pink sm" type="submit">Save new plan version</button></div></form></details></div>
   <h3 class="dcsub">Divers</h3>${diversHtml}
+  <div class="dccard dchint">After the dive, the diver records it in the <a href="/logbook/">Logbook</a> and adds photos and sightings to the <a href="/divemap/">Dive Map</a>. No separate after-dive report is needed.</div>
   ${notOn.length ? `<form class="dccard dcform dcadd" data-form="adddiver" data-trip="${t.id}"><label>Add a diver<select name="diverId">${notOn.map(x => `<option value="${x.id}">${esc(x.name)} (${esc(x.cert)})</option>`).join('')}</select></label><div><button class="dcb sm" type="submit">Add</button></div></form>` : ''}
   <h3 class="dcsub">History <small>(permanent, newest first)</small></h3><ol class="dchist">${hist}</ol>`;
 }
@@ -188,14 +169,7 @@ function sitesView() {
   `<form class="dccard dcform" data-form="site"><label class="wall">Site name<input name="name" required maxlength="60"></label><label>Maximum depth (m)<input type="number" name="maxDepth" min="1" max="200" required value="20"></label><label>Type<select name="type"><option>reef</option><option>wall</option><option>wreck</option><option>other</option></select></label><div class="wall"><button class="dcb sm" type="submit">Add site</button></div></form>`;
 }
 
-function rulesView() {
-  return `<div class="dchead"><h2>How it works</h2></div>
-  <div class="dccard"><b>Dive Standards Exception &amp; Acknowledgement Record</b><p>Pinkwhale documents what happened. It is not an enforcement authority and never blocks a dive. It keeps a clear, factual history of what was known, what was told to the diver, who agreed, who disagreed and what finally happened.</p>
-  <ol><li>The system spots a difference between the plan and the diver's records, and shows the reason to the diver.</li><li>The diver, the lead instructor and dive centre management each answer Yes or No, independently and in any order.</li><li>Every answer keeps the person's name, role and time. Missing answers stay visible. Nothing is overwritten or hidden, and a No never stops anyone else from answering.</li><li>Staff record what actually happened, even if not everyone answered. The answers at that moment are saved with it.</li></ol>
-  <p class="dchint">${NOTE}</p></div>
-  <div class="dcwarn">The checks below are a simple demo set to show the workflow. They are not agency standards.</div>
-  <div class="dccard"><b>Demo checks</b><ul>${RULESET.map(r => `<li>${esc(r.text)}<br><small>Suggestion: ${esc(r.suggest)}</small></li>`).join('')}</ul></div>`;
-}
+function rulesView() { return `<div class="dchead"><h2>How it works</h2></div><div class="dccard"><b>Simple pre-dive notification</b><ol><li>The dive centre selects its training association(s) and supplies the relevant standards.</li><li>If a plan appears inconsistent, the app shows one short note explaining the issue.</li><li>The diver, instructor and dive centre each record Okay or Not okay independently.</li><li>The note and responses are saved with the pre-dive record. They do not approve or block the dive.</li></ol><p>After the dive, the diver uses the existing Logbook and Dive Map.</p><p class="dchint">This demo is not connected to agency standards documents yet. It only compares planned depth with the fictional diver profile. Association selection, standards uploads and versioned sources are future work.</p></div>`;}
 
 function dataView() {
   return `<div class="dchead"><h2>Demo data</h2></div><div class="dccard"><p>All demo data lives only in this browser, under its own storage key. It never touches your logbook, dive map or Diver Profile.</p>
@@ -282,15 +256,6 @@ view.addEventListener('submit', e => {
     log(t, a, 'diver-added', `${d.name} added to the trip.`);
     notify(t, [d.id], a);
     return commit(`${d.name} added.`);
-  }
-  if (f.dataset.form === 'outcome') {
-    const t = trip(f.dataset.trip), d = person(f.dataset.diver);
-    const why = canRecordOutcome(a); if (why) { ui.msg = why; return render(); }
-    const value = v.value in OUTCOMES ? v.value : 'other', note = (v.note || '').trim().slice(0, 300);
-    const answersAtTime = check(t, d).discrepancy ? answersSummary(responsesFor(t, d.id)) : 'no discrepancy on this plan';
-    t.outcomes.push({ diverId: d.id, planVersion: t.planVersion, value, note, answersAtTime, by: { id: a.id, name: a.name, role: a.role }, at: new Date().toISOString() });
-    log(t, a, 'outcome', `${d.name}: ${OUTCOMES[value]}${note ? ' (' + note + ')' : ''}. Answers at that time: ${answersAtTime}.`);
-    return commit('Recorded what happened.');
   }
   if (f.dataset.form === 'site') {
     const m = Math.round(Number(v.maxDepth));
