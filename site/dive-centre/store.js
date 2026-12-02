@@ -58,7 +58,15 @@ function upgrade(s) {
     if (!t.responses) t.responses = t.decisions || { [t.planVersion]: {} };
     delete t.decisions;
     if (!t.notices) t.notices = {};
-    if (!t.outcomes) t.outcomes = [];
+    for (const version of Object.keys(t.notices)) {
+      for (const diverId of Object.keys(t.notices[version] || {})) {
+        const notice = t.notices[version][diverId];
+        if (notice && !notice.note && Array.isArray(notice.reasons)) {
+          notice.note = notice.reasons.map(x => String(x).split(' Suggestion:')[0]).join(' ');
+          delete notice.reasons;
+        }
+      }
+    }
     if (!t.history) t.history = [];
   }
   s.v = 3;
