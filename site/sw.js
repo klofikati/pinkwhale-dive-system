@@ -1,0 +1,29 @@
+/* Pinkwhale Club service worker. Network first for pages (so updates show at once), cached copy when offline. */
+const V = 'pwc-20261125060000';
+const CORE = ['/', '/book/', '/logbook/', '/style.css', '/slides.js', '/img/whale-logo.png', '/icons/icon-192.png', '/offline/', '/divemap/', '/data/dive-sites.json'];
+const TILES = 'pwc-tiles';
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(V).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== TILES).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const r = e.request;
+  if (r.method !== 'GET') return;
+  const u = new URL(r.url);
+  if (u.hostname === 'tile.openstreetmap.org') {
+    e.respondWith(caches.open(TILES).then(c => c.match(r).then(m => m || fetch(r).then(res => { c.put(r, res.clone()); return res; }).catch(() => m || Response.error()))));
+    return;
+  }
+  if (u.origin !== location.origin) return;
+  if (r.mode === 'navigate') {
+    e.respondWith(fetch(r).then(res => { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); return res; })
+      .catch(() => caches.match(r).then(m => m || caches.match('/offline/'))));
+    return;
+  }
+  e.respondWith(caches.match(r).then(m => {
+    const net = fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); } return res; }).catch(() => m);
+    return m || net;
+  }));
+});

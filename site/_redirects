@@ -1,0 +1,18 @@
+# Dropped / WordPress-machinery URLs -> blog index or home
+/the-art-of-wing-chun-kung-fu/ /pinkwhaleblog/ 301
+/about-tai-chi/ /pinkwhaleblog/ 301
+/greek-holiday/ /pinkwhaleblog/ 301
+/arts/ /pinkwhaleblog/ 301
+/cart/ /pinkwhalestore/ 301
+/checkout/ /pinkwhalestore/ 301
+/my-account/ / 301
+/login/ / 301
+/register/ / 301
+/members/ / 301
+/groups/ / 301
+/forums/ / 301
+/aquatic /aquatic/ 301
+/Aquatic /aquatic/ 301
+/your-freedom-breakthrough/ /pinkwhaleblog/ 301
+/business-breakthrough/ /pinkwhaleblog/ 301
+/cashflow-quadrant/ /pinkwhaleblog/ 301
