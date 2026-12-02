@@ -1,0 +1,13 @@
+// Cloudflare Workers Builds settings for the V6 DEVELOPMENT Worker only.
+// Serves the static site in ./site as assets. No routes or custom domains here:
+// it must never attach to pinkwhaleclub.com (production stays on the Pages project "updated").
+{
+  "name": "pinkwhale-dive-system",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./site",
+    "not_found_handling": "none"
+  },
+  "workers_dev": true,
+  "preview_urls": true
+}
