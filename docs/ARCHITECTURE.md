@@ -1,6 +1,6 @@
 # Architecture (as of 2 Dec 2026)
 
-## Current production site (tag `v52-production`)
+## Current production site (branch `baseline-v52-production`)
 - Static site, about 60 HTML pages, shared `style.css`, `slides.js`. No framework, no build step, no backend.
 - Cloudflare Pages Direct Upload (ZIP), project `updated`. `_redirects` holds old WordPress 301s. No `404.html` (unknown URLs return the homepage).
 - Outside services: Google Fonts, Google Translate widget, OpenStreetMap tiles, WhatsApp links. Nothing paid.

@@ -15,14 +15,14 @@ An international diving platform from Pinkwhale Club, starting with the individu
 | `docs/MILESTONES.md` | Phase 1 milestone plan and the report template for each milestone |
 | `docs/reviews/` | Reviews of delivered builds |
 
-## Branches and tags
+## Branches
 
 | Name | Meaning |
 |---|---|
 | `main` | Reviewed, accepted state. Never deployed to production without Ati's approval. |
 | `development` | Day-to-day work. Each milestone is a pull request into `development`. |
-| tag `v52-production` | Exact copy of the live pinkwhaleclub.com site (1 Dec 2026). The rollback point. |
-| tag `v5-dev` | ChatGPT development build V5 (2 Dec 2026). |
+| `baseline-v52-production` | Exact copy of the live pinkwhaleclub.com site (1 Dec 2026). The rollback point. Do not commit to it. |
+| `baseline-v5` | ChatGPT development build V5 (2 Dec 2026). Do not commit to it. |
 
 ## Deployments
 

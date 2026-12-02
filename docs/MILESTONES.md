@@ -4,7 +4,7 @@ Each milestone: pull request into `development`, deployed to `pwc-diver-dev` onl
 
 | # | Milestone | Ati can test |
 |---|---|---|
-| M0 | Baseline locked (tag `v52-production`), fake test backups, automatic browser tests | Nothing visible |
+| M0 | Baseline locked (branch `baseline-v52-production`), fake test backups, automatic browser tests | Nothing visible |
 | M1 | `pwc-diver` database, read-only readers for logbook and map, safety copy, "found X dives" screen | Dive count matches the logbook |
 | M2 | Profile, emergency contact, Diver ID, import of the earlier profile (with a kept copy) | Fill in and reload |
 | M3 | Certifications: chronological list, agency filter, card photos, honest statuses, diver knowledge summary | Add PADI, SDI, SSI cards |
@@ -18,7 +18,7 @@ Each milestone: pull request into `development`, deployed to `pwc-diver-dev` onl
 
 ## Status (2 Dec 2026)
 - M0 and M1 built by Claude (75 automatic tests pass), not yet merged here; pending Ati's choice of which build continues.
-- V5 (ChatGPT) is on `main` as tag `v5-dev`. Review: `docs/reviews/V5-review.md`.
+- V5 (ChatGPT) is on `main` as branch `baseline-v5`. Review: `docs/reviews/V5-review.md`.
 
 ## Milestone report template
 - What was built
