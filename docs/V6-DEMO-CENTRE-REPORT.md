@@ -20,5 +20,8 @@ The demo currently compares planned depth with the sample depth saved on the fic
 - Added links to the existing Logbook and Dive Map instead of duplicating post-dive reporting.
 - Kept the demo isolated in its own localStorage key; it does not touch the live logbook, map or Diver Profile.
 
+## Validation
+The updated `tests/run_dc.cjs` covers the new notification and three-response flow, checks that the after-dive form is absent, verifies logbook/profile isolation, and retains responsive-layout and offline checks. The test suite has been updated but was not executed in this session; run `node tests/run_dc.cjs` and `node tests/run_v6.cjs` before merging.
+
 ## Production requirements
 The acting-as selector is demo-only, not authentication. Browser localStorage is demo storage, not a secure or immutable production audit trail. Production requires real accounts, server-side persistence, authorization and appropriate audit/retention controls.
