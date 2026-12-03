@@ -91,8 +91,23 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
       ok(await p.evaluate(v => localStorage.getItem('pwc_diver_profile_v1_original') === v, old), 'T4 original old profile kept before conversion');
       const conv = await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_diver_profile_v1')));
       ok(conv.personal.firstName === 'Old' && conv.certifications[0].status === 'self', 'T4 converted profile keeps data; "verified" becomes self-declared');
+      await p.click('[data-tab=health]');
+      await p.check('#healthForm input[name=hasAllergies][value=yes]');
+      await p.check('#healthForm input[name=allergies][value="Nuts / peanuts"]');
+      await p.fill('#healthForm [name=allergyNotes]', 'Severe allergy; avoid cross-contact');
+      await p.click('#healthForm button[type=submit]');
+      await p.selectOption('#insuranceForm [name=status]', 'yes');
+      await p.selectOption('#insuranceForm [name=type]', 'Diving accident');
+      await p.fill('#insuranceForm [name=provider]', 'Test insurer');
+      await p.click('#insuranceForm button[type=submit]');
+      await p.selectOption('#uiLanguage', 'de');
+      await p.reload(); await p.waitForTimeout(300);
+      const healthSaved = await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_diver_profile_v1')));
+      ok(healthSaved.health.hasAllergies === 'yes' && healthSaved.health.allergies.includes('Nuts / peanuts') && healthSaved.health.allergyNotes.includes('cross-contact'), 'T4 allergy profile saves and reloads');
+      ok(healthSaved.insurance.status === 'yes' && healthSaved.insurance.type === 'Diving accident', 'T4 insurance status and type save');
+      ok(healthSaved.preferences.language === 'de' && await p.inputValue('#uiLanguage') === 'de', 'T4 language preference persists');
       await p.click('[data-tab=sharing]');
-      ok((await p.$$eval('#panel-sharing input[type=checkbox]', xs => xs.filter(x => x.checked).length)) === 0, 'T4 sharing all OFF by default');
+      ok((await p.$eval('#panel-sharing input[type=checkbox]', xs => xs.filter(x => x.checked).length)) === 0, 'T4 sharing all OFF by default');
       ok(!(await p.$$eval('#certForm [name=status] option', os => os.map(o => o.value))).includes('verified'), 'T4 diver cannot choose verified');
       await p.click('[data-tab=personal]'); await p.fill('#personalForm [name=firstName]', 'Ati'); await p.click('#personalForm button[type=submit]');
       await p.reload(); await p.waitForTimeout(500);
@@ -109,7 +124,7 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
       await restoreLogbook(p, FX('logbook-imperial.json'));
       await p.goto(BASE + '/diver/'); await p.waitForSelector('#safetySnap');
       let worst = 0;
-      for (const t of ['overview', 'personal', 'certifications', 'experience', 'equipment', 'documents', 'sharing']) {
+      for (const t of ['overview', 'personal', 'health', 'certifications', 'experience', 'equipment', 'documents', 'sharing']) {
         await p.click(`[data-tab=${t}]`);
         worst = Math.max(worst, await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth));
       }
