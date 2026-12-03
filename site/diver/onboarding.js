@@ -78,7 +78,7 @@ $('onboard-content').addEventListener('click',e=>{
  if(e.target.closest('[data-back]')){step=step==='nondiver'||step==='trydive'||step==='centre'||step==='association'||step==='basic'?'role': 'role';render();return}
  if(e.target.closest('[data-next]')){
  if(step==='trydive'){const f=$('tryForm');finish({goal:'try_dive',tryDive:formValues(f)});return}
- if(step==='centre'){const f=$('centreForm');if(!f.reportValidity())return;finish({centre:formValues(f)});return}
+ if(step==='centre'){const f=$('centreForm');if(!f.reportValidity())return;const centre=formValues(f);centre.responsibilities={};for(const key of ['tanks','equipment','boat','customer','food']){centre.responsibilities[key]=centre['responsibility_'+key]||'none';delete centre['responsibility_'+key]}finish({centre});return}
  if(step==='association'){const f=$('associationForm');if(!f.reportValidity())return;finish({association:formValues(f)});return}
  if(step==='basic'){finish({basic:formValues($('basicForm'))});return}
  }
