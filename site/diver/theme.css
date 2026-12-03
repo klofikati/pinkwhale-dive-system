@@ -14,8 +14,8 @@
   --shadow:0 10px 30px #04062614;
   --muted:var(--text2);--ink:var(--text);--white:var(--surface);
 }
-@media (prefers-color-scheme:dark){
-  :root{
+/* Dark: set by the site-wide Appearance setting (Auto follows the phone) */
+html[data-theme=dark]{
     color-scheme:dark;
     --bg:#040626;--surface:#0c1338;--surface2:#121b47;--surface3:#1a2559;
     --text:#f3f5fc;--text2:#c3cae3;--text3:#a4adcc;--line:#28336a;--line2:#202a5c;
@@ -25,7 +25,6 @@
     --input:#070c2c;--input-line:#34407a;
     --shadow:0 10px 30px #00000059;
     --navy:#f3f5fc;
-  }
 }
 
 /* ---------- Base: bigger, clearer text ---------- */
