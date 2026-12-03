@@ -1,0 +1,31 @@
+/* V53.6: easier-to-read logbook and dive map (bigger text, 16px+ inputs so phones don't zoom).
+   Light/dark comes from the site-wide Appearance setting; Auto (default) follows the phone. */
+.lbapp,.dmapp,dialog.lbdlg,dialog.dmdlg{font-size:1.0625rem}
+.lbstats span,.dmstats span{font-size:.92rem}
+.lbb,.dmb{font-size:1rem;min-height:44px}
+.lbb.sm,.dmb.sm{font-size:.95rem;min-height:38px}
+.lbpill,.dmpill,.chips span,.vtags span{font-size:.92rem}
+.lbdive h3{font-size:1.15rem}
+.lbdive .m,.dmmute,.lbmini,.vrow,.dmres button{font-size:1rem}
+.lbg label,.dmdlg label,.dmlegend{font-size:.95rem}
+.lbg input,.lbg select,.lbg textarea,.lbdlg textarea,.lbdlg select,.dmdlg input,.dmdlg select,.dmdlg textarea,
+.lbtools input,.lbfilt select,.dmsearch input,.dmapp select,.lbapp select{font-size:1.05rem}
+.lbnote,.lbwarn,.dmnote{font-size:1rem}
+.calc{font-size:.95rem}
+.dmgrid figcaption{font-size:.85rem}
+.lbhelp a{font-size:.95rem}
+.pmlbl{font-size:12.5px}
+.lbprof small{font-size:.92rem}
+.lbapp .lbmini,.dmapp .dmmute{opacity:1}
+html[data-theme=dark] .lbstats span,html[data-theme=dark] .dmstats span{color:#dfe3f7}
+html[data-theme=dark] .dmres button{color:#e8eaf6}
+html[data-theme=dark] .lbhelp a{background:#232850;color:#dfe3f7}
+html[data-theme=dark] .vrow{border-color:#2a2f5a}
+html[data-theme=dark] .stars i,html[data-theme=dark] .starin button{color:#4a5080}
+html[data-theme=dark] .lbg label,html[data-theme=dark] .dmdlg label{color:#e3e6f5}
+/* hints written inline by the apps */
+.lbapp [style*="font-size:.85rem"],.dmapp [style*="font-size:.85rem"],dialog [style*="font-size:.85rem"]{font-size:.95rem!important}
+html[data-theme=dark] .lbapp [style*="color:#555"],html[data-theme=dark] .dmapp [style*="color:#555"],html[data-theme=dark] dialog [style*="color:#555"],
+html[data-theme=dark] .lbapp [style*="color:#333"],html[data-theme=dark] .dmapp [style*="color:#333"],html[data-theme=dark] dialog [style*="color:#333"]{color:#c3cae3!important}
+dialog [style*="font-size: 0.78rem"],.lbapp [style*="font-size: 0.78rem"],.dmapp [style*="font-size: 0.78rem"],dialog [style*="font-size:.78rem"]{font-size:.92rem!important}
+html[data-theme=dark] dialog [style*="color: rgb(85, 85, 85)"],html[data-theme=dark] .lbapp [style*="color: rgb(85, 85, 85)"],html[data-theme=dark] .dmapp [style*="color: rgb(85, 85, 85)"]{color:#c3cae3!important}
