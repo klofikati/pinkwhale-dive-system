@@ -12,6 +12,67 @@ Status: proposed shared model for review. This document defines data boundaries 
 6. **Keep disciplines distinct.** Recreational scuba, technical diving, public safety diving and freediving are separate programme domains, even when published by the same training organisation.
 7. **Protect existing data.** The legacy `pinkwhale-logbook` v1 and `pinkwhale-map` v1 databases remain untouched. New records belong in the new application stores.
 
+## Platform identity and role-first onboarding
+
+A single person has one platform account and may hold multiple roles. Roles select workspaces and permissions; they do not create duplicate people.
+
+**Account**
+- `id`, `displayName`, `preferredLanguage`, `createdAt`, `updatedAt`
+
+**AccountRole**
+- `accountId`
+- `role`: `non_diver`, `aspiring_diver`, `certified_diver`, `dive_professional`, `dive_centre_member`, `association_member`
+- `isPrimary`, `createdAt`
+
+Role-specific records are separate and optional:
+- `DiverProfile` — personal identity, qualifications, experience, logbook references, equipment, health and insurance.
+- `ProfessionalProfile` — instructor/professional qualifications, renewal state, verification evidence, languages, experience and instructor-controlled CV.
+- `DiveCentreProfile` — business details, association/programme relationships, departments, staff and operational settings.
+- `AssociationProfile` — parent organisation, regional/national scope, territory, authorised administrators and standards publishing permissions.
+- `CommunityProfile` — lightweight non-diver identity and interests.
+
+An instructor can have both `DiverProfile` and `ProfessionalProfile`. A centre owner can also be a diver. Do not require a person to create separate logins for different roles.
+
+### First-run experience
+
+The first screen asks "Who are you?" and offers:
+- Non-diver
+- Wannabe / aspiring diver
+- Certified diver
+- Dive professional
+- Dive centre
+- Diving association
+
+Keep the first interaction to one choice. Non-divers can create a basic community profile or choose a try-dive pathway. For try dives, the training association can default to "chosen by the dive centre"; the person may optionally express a preference. A certified diver proceeds directly to the diver profile. A professional can use their diver profile and later add professional details. Centre and association users get their own onboarding and workspace, not the diver dashboard.
+
+Allow additional roles to be added later without duplicating the account or forcing the person through all role forms at registration.
+
+### Association hierarchy and regional rule sets
+
+Do not model regional offices as separate copies of the same training agency.
+
+**Association** is the parent organisation (for example PADI, SSI, SDI, TDI, PFI, ERDI, NAUI, CMAS, BSAC or RAID).
+
+**AssociationRegion** is an optional child scope:
+- `id`, `associationId`
+- `name`, `regionCode`
+- `scopeType`: global, regional, national, territory, or local
+- `countries[]` / `jurisdictions[]`
+- `officialSource`, `effectiveFrom`, `effectiveTo`
+- `status`, `verifiedAt`
+
+A regional office or jurisdiction references the parent association. It is not a new issuing agency and must not create duplicate diver certifications.
+
+**StandardsRule** may be scoped to:
+- parent/global association;
+- a verified regional or national jurisdiction;
+- a specific programme or discipline;
+- a defined effective date range.
+
+When regional rules differ, store a separate sourced rule with its actual scope and effective dates. Do not assume a regional difference exists just because a region is selected. If jurisdiction or applicability is unclear, mark it `needs_review` and show the source rather than guessing.
+
+A dive centre's association relationship records the parent association plus the programme(s) it teaches and any verified regional operating scope. A centre can select multiple parent associations and multiple departments.
+
 ## Core entities
 
 ### 1. DiveCentre
