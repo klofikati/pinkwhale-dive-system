@@ -156,7 +156,7 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
         await p.click(`[data-tab=${t}]`);
         worst = Math.max(worst, await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth));
       }
-      ok(worst <= 0, `T5 ${w}px: no sideways scroll on any tab`, 'overflow ' + worst);
+      const offenders = worst > 0 ? await p.evaluate(() => Array.from(document.querySelectorAll('body *')).map(el => ({tag:el.tagName, id:el.id, cls:String(el.className||'').slice(0,80), right:Math.round(el.getBoundingClientRect().right), width:Math.round(el.getBoundingClientRect().width)})).filter(x => x.right > document.documentElement.clientWidth + 1).slice(0,8)) : [];\n      ok(worst <= 0, `T5 ${w}px: no sideways scroll on any tab`, 'overflow ' + worst + (offenders.length ? ' offenders '+JSON.stringify(offenders) : ''));
       await p.click('[data-tab=overview]'); await p.screenshot({ path: path.join(OUT, `v6-${w}.png`), fullPage: true });
       await c.close();
     }
