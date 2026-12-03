@@ -49,3 +49,5 @@ body.app-locked{overflow:hidden}.app-locked>.topbar,.app-locked>.shell,.app-lock
 .cert-photo-grid b{font-size:12px;color:#486172}
 .cert-photo-preview{display:block;width:100%;max-height:180px;object-fit:contain;background:#eef3f6;border-radius:8px;margin-top:9px}
 @media(max-width:580px){.cert-photo-grid{grid-template-columns:1fr}}
+
+@media(max-width:380px){.topbar{padding:0 12px;gap:8px}.top-actions{gap:8px}.outline{padding:8px 8px}}
