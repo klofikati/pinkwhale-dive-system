@@ -29,6 +29,7 @@ const readDb = (page, name) => page.evaluate(async (name) => {
 }, name);
 
 function auto(page) { if (page._aa) return; page._aa = true; page.on('dialog', d => d.accept().catch(() => {})); }
+async function enterDiver(page) { await page.goto(BASE + '/diver/'); const first = page.locator('[data-role=certified_diver]'); if (await first.count()) await first.click(); await page.waitForTimeout(250); }
 async function restoreLogbook(page, f) { auto(page); await page.goto(BASE + '/logbook/'); await page.waitForTimeout(400); await page.setInputFiles('#lbfile', f); await page.waitForSelector('#lbmerge'); await page.click('#lbmerge'); await page.waitForTimeout(800); }
 async function restoreMap(page, f) { auto(page); await page.goto(BASE + '/divemap/'); await page.waitForTimeout(800); await page.setInputFiles('#dmrest', f); await page.waitForTimeout(1200); }
 const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x))); return e; };
@@ -39,9 +40,36 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
   const browser = await chromium.launch();
   const ctxOf = async o => { const c = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'block', ...(o || {}) }); c.setDefaultTimeout(15000); return c; };
   try {
+    // T0 role-first onboarding paths
+    { const c = await ctxOf(); const p = await c.newPage(); const errs = errsOf(p);
+      await p.goto(BASE + '/diver/');
+      ok(await p.isVisible('[data-role=non_diver]') && await p.isVisible('[data-role=aspiring_diver]') && await p.isVisible('[data-role=certified_diver]') && await p.isVisible('[data-role=professional]') && await p.isVisible('[data-role=dive_centre]') && await p.isVisible('[data-role=association]'), 'T0 six role choices shown first');
+      await p.click('[data-role=non_diver]'); await p.click('[data-goal=community]'); await p.fill('#basicForm [name=displayName]', 'Ocean Friend'); await p.click('[data-next]');
+      const basic = await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_onboarding_v1')));
+      ok(basic.primaryRole === 'non_diver' && basic.basic.displayName === 'Ocean Friend', 'T0 non-diver can create a lightweight community profile');
+      ok(await p.isVisible('#role-home') && (await p.textContent('#role-home')).includes('community'), 'T0 non-diver receives community home, not diver dashboard');
+      await p.click('#switchRole'); await p.click('[data-role=certified_diver]');
+      const switched = await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_onboarding_v1')));
+      ok(switched.primaryRole === 'certified_diver' && switched.roles.includes('non_diver') && await p.isVisible('#diverIdentityId'), 'T0 user can add/switch roles without losing previous role');
+      ok(!errs.length, 'T0 non-diver onboarding no page errors', errs.join('|')); await c.close(); }
+    { const c = await ctxOf(); const p = await c.newPage(); const errs = errsOf(p);
+      await p.goto(BASE + '/diver/'); await p.click('[data-role=dive_centre]');
+      await p.fill('#centreForm [name=name]', 'Test Reef Centre'); await p.fill('#centreForm [name=country]', 'Thailand'); await p.fill('#centreForm [name=region]', 'Koh Phi Phi');
+      await p.check('#centreForm input[name=associations][value=PADI]'); await p.check('#centreForm input[name=associations][value=SDI]');
+      await p.check('#centreForm input[name=departments][value="Scuba diving"]'); await p.click('[data-next]');
+      const centre = await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_onboarding_v1')));
+      ok(centre.centre.name === 'Test Reef Centre' && centre.centre.associations.length === 2 && centre.centre.departments.includes('Scuba diving'), 'T0 dive centre profile stores multiple agencies and departments');
+      ok(!errs.length, 'T0 centre onboarding no page errors', errs.join('|')); await c.close(); }
+    { const c = await ctxOf(); const p = await c.newPage(); const errs = errsOf(p);
+      await p.goto(BASE + '/diver/'); await p.click('[data-role=association]');
+      await p.fill('#associationForm [name=name]', 'PADI'); await p.fill('#associationForm [name=region]', 'Southeast Asia'); await p.selectOption('#associationForm [name=scope]', 'regional'); await p.click('[data-next]');
+      const assoc = await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_onboarding_v1')));
+      ok(assoc.association.name === 'PADI' && assoc.association.scope === 'regional' && assoc.association.region === 'Southeast Asia', 'T0 association profile stores regional scope under parent organisation name');
+      ok(!errs.length, 'T0 association onboarding no page errors', errs.join('|')); await c.close(); }
+
     // T1 empty device
     { const c = await ctxOf(); const p = await c.newPage(); const errs = errsOf(p);
-      await p.goto(BASE + '/diver/'); await p.waitForTimeout(1200);
+      await enterDiver(p); await p.waitForTimeout(1200);
       const names = (await p.evaluate(async () => (await indexedDB.databases()).map(d => d.name)));
       ok(!names.includes('pinkwhale-logbook') && !names.includes('pinkwhale-map'), 'T1 old databases not created', names.join(','));
       ok(await p.isVisible('text=No logbook or map data on this device yet'), 'T1 safety card says nothing to copy');
@@ -56,7 +84,7 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
       const c = await ctxOf(); const p = await c.newPage(); const errs = errsOf(p);
       await restoreLogbook(p, FX(fx));
       const before = await readDb(p, 'pinkwhale-logbook');
-      await p.goto(BASE + '/diver/'); await p.waitForSelector('#safetySnap');
+      await enterDiver(p); await p.waitForSelector('#safetySnap');
       ok((await p.textContent('#statDives')) === String(src.dives.length + src.settings.priorDives), `T2 ${fx}: total dives shown`);
       ok((await p.textContent('#safetyCard')).includes(`Found ${src.dives.length} dives`), `T2 ${fx}: safety card counts dives`);
       await p.click('#safetySnap'); await p.waitForSelector('#safetyCard [data-dl]');
@@ -77,7 +105,7 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
     { const c = await ctxOf(); const p = await c.newPage(); const errs = errsOf(p);
       await restoreMap(p, FX('map-state.json'));
       const before = await readDb(p, 'pinkwhale-map');
-      await p.goto(BASE + '/diver/'); await p.waitForSelector('#safetySnap'); await p.click('#safetySnap'); await p.waitForSelector('#safetyCard [data-dl]');
+      await enterDiver(p); await p.waitForSelector('#safetySnap'); await p.click('#safetySnap'); await p.waitForSelector('#safetyCard [data-dl]');
       ok(JSON.stringify(await readDb(p, 'pinkwhale-map')) === JSON.stringify(before), 'T3 map unchanged');
       const dls = []; p.on('download', d => dls.push(d)); await p.click('#safetyBackup'); await p.waitForTimeout(2000);
       ok(dls.some(d => d.suggestedFilename().startsWith('pinkwhale-map-')), 'T3 map backup file offered');
@@ -87,7 +115,7 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
     { const c = await ctxOf(); const p = await c.newPage(); const errs = errsOf(p); auto(p);
       const old = JSON.stringify({ personal: { firstName: 'Old' }, certifications: [{ id: 'a', agency: 'PADI', qualification: 'Open Water Diver', status: 'verified' }], sharing: {} });
       await p.goto(BASE + '/'); await p.evaluate(v => localStorage.setItem('pwc_diver_profile_v1', v), old);
-      await p.goto(BASE + '/diver/'); await p.waitForTimeout(800);
+      await enterDiver(p); await p.waitForTimeout(800);
       ok(await p.evaluate(v => localStorage.getItem('pwc_diver_profile_v1_original') === v, old), 'T4 original old profile kept before conversion');
       const conv = await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_diver_profile_v1')));
       ok(conv.personal.firstName === 'Old' && conv.certifications[0].status === 'self', 'T4 converted profile keeps data; "verified" becomes self-declared');
@@ -122,7 +150,7 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
     for (const w of [360, 390, 768, 1280]) {
       const c = await ctxOf({ viewport: { width: w, height: 800 }, deviceScaleFactor: 1 }); const p = await c.newPage();
       await restoreLogbook(p, FX('logbook-imperial.json'));
-      await p.goto(BASE + '/diver/'); await p.waitForSelector('#safetySnap');
+      await enterDiver(p); await p.waitForSelector('#safetySnap');
       let worst = 0;
       for (const t of ['overview', 'personal', 'health', 'certifications', 'experience', 'equipment', 'documents', 'sharing']) {
         await p.click(`[data-tab=${t}]`);
@@ -135,11 +163,11 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
 
     // T6 offline
     { const c = await browser.newContext({ serviceWorkers: 'allow' }); const p = await c.newPage();
-      await p.goto(BASE + '/diver/'); await p.evaluate(async () => { await navigator.serviceWorker.ready; }); await p.waitForTimeout(1500);
+      await enterDiver(p); await p.evaluate(async () => { await navigator.serviceWorker.ready; }); await p.waitForTimeout(1500);
       await p.reload(); await p.waitForTimeout(800); await c.setOffline(true); await p.reload();
       ok(await p.waitForSelector('#safetyCard .card-title', { timeout: 6000 }).then(() => true).catch(() => false), 'T6 Diver page and safety card work offline');
       await c.close(); }
   } catch (e) { fail++; results.push('FAIL crashed :: ' + (e && e.stack || e)); }
   finally { await browser.close(); srv.kill(); }
-  console.log(results.join('\n')); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+  console.log(results.join('\\n')); console.log(`\\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
