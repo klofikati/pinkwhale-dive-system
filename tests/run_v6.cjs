@@ -156,10 +156,28 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
         await p.click(`[data-tab=${t}]`);
         worst = Math.max(worst, await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth));
       }
-      ok(worst <= 0, `T5 ${w}px: no sideways scroll on any tab`, 'overflow ' + worst);
+      const offenders = worst > 0 ? await p.evaluate(() => Array.from(document.querySelectorAll('body *')).map(el => ({tag:el.tagName, id:el.id, cls:String(el.className||'').slice(0,80), right:Math.round(el.getBoundingClientRect().right), width:Math.round(el.getBoundingClientRect().width)})).filter(x => x.right > document.documentElement.clientWidth + 1).slice(0,8)) : [];
+      ok(worst <= 0, `T5 ${w}px: no sideways scroll on any tab`, 'overflow ' + worst + (offenders.length ? ' offenders '+JSON.stringify(offenders) : ''));
       await p.click('[data-tab=overview]'); await p.screenshot({ path: path.join(OUT, `v6-${w}.png`), fullPage: true });
       await c.close();
     }
+
+    // T7 in-app navigation and profile shortcut
+    { const c = await ctxOf(); const p = await c.newPage();
+      await p.goto(BASE + '/logbook/'); await p.waitForSelector('.pwc-appnav');
+      await p.evaluate(() => {
+        localStorage.setItem('pwc_diver_profile_v1', JSON.stringify({ personal: { firstName: 'Ocean', lastName: 'Friend' } }));
+        localStorage.setItem('pwc_onboarding_v1', JSON.stringify({ onboardingComplete: true, primaryRole: 'certified_diver', roles: ['certified_diver'] }));
+      });
+      await p.reload(); await p.waitForSelector('.pwc-nav-profile');
+      ok(await p.textContent('.pwc-nav-copy small') === 'Ocean Friend · Settings', 'T7 profile shortcut shows saved diver name');
+      ok(await p.textContent('.pwc-nav-avatar') === 'OF', 'T7 profile shortcut shows initials when no photo is set');
+      await p.click('.pwc-nav-profile'); await p.waitForURL('**/diver/');
+      ok(await p.isVisible('#diverIdentityId'), 'T7 profile shortcut opens personal diver profile');
+      ok(await p.isVisible('.pwc-appnav a[href="/logbook/"]') && await p.isVisible('.pwc-appnav a[href="/divemap/"]'), 'T7 app navigation is available inside profile');
+      await p.click('.pwc-appnav a[href="/divemap/"]'); await p.waitForURL('**/divemap/');
+      ok(await p.isVisible('.pwc-appnav a[href="/diver/"]'), 'T7 map keeps profile shortcut available');
+      await c.close(); }
 
     // T6 offline
     { const c = await browser.newContext({ serviceWorkers: 'allow' }); const p = await c.newPage();
