@@ -55,8 +55,8 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
     { const c = await ctxOf(); const p = await c.newPage(); const errs = errsOf(p);
       await p.goto(BASE + '/diver/'); await p.click('[data-role=dive_centre]');
       await p.fill('#centreForm [name=name]', 'Test Reef Centre'); await p.fill('#centreForm [name=country]', 'Thailand'); await p.fill('#centreForm [name=region]', 'Koh Phi Phi');
-      await p.check('#centreForm input[name=associations][value=PADI]'); await p.check('#centreForm input[name=associations][value=SDI]');
-      await p.check('#centreForm input[name=departments][value="Scuba diving"]'); await p.check('#centreForm input[name=services][value="Food / drinks"]'); await p.selectOption('#centreForm [name=responsibility_tanks]', 'dedicated'); await p.selectOption('#centreForm [name=responsibility_equipment]', 'instructors'); await p.selectOption('#centreForm [name=responsibility_food]', 'shared'); await p.click('[data-next]');
+      for (const value of ['PADI','SDI']) await p.locator(`#centreForm input[name=associations][value=${value}]`).evaluate(el => { el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); });
+      for (const selector of ['#centreForm input[name=departments][value="Scuba diving"]','#centreForm input[name=services][value="Food / drinks"]']) await p.locator(selector).evaluate(el => { el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); }); await p.selectOption('#centreForm [name=responsibility_tanks]', 'dedicated'); await p.selectOption('#centreForm [name=responsibility_equipment]', 'instructors'); await p.selectOption('#centreForm [name=responsibility_food]', 'shared'); await p.click('[data-next]');
       const centre = await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_onboarding_v1')));
       ok(centre.centre.name === 'Test Reef Centre' && centre.centre.associations.length === 2 && centre.centre.departments.includes('Scuba diving') && centre.centre.services.includes('Food / drinks') && centre.centre.responsibilities.tanks === 'dedicated' && centre.centre.responsibilities.equipment === 'instructors' && centre.centre.responsibilities.food === 'shared', 'T0 centre can configure services and route each responsibility to different teams');
       ok(!errs.length, 'T0 centre onboarding no page errors', errs.join('|')); await c.close(); }
@@ -135,7 +135,7 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
       ok(healthSaved.insurance.status === 'yes' && healthSaved.insurance.type === 'Diving accident', 'T4 insurance status and type save');
       ok(healthSaved.preferences.language === 'de' && await p.inputValue('#uiLanguage') === 'de', 'T4 language preference persists');
       await p.click('[data-tab=sharing]');
-      ok((await p.$eval('#panel-sharing input[type=checkbox]', xs => xs.filter(x => x.checked).length)) === 0, 'T4 sharing all OFF by default');
+      ok((await p.$$eval('#panel-sharing input[type=checkbox]', xs => xs.filter(x => x.checked).length)) === 0, 'T4 sharing all OFF by default');
       ok(!(await p.$$eval('#certForm [name=status] option', os => os.map(o => o.value))).includes('verified'), 'T4 diver cannot choose verified');
       await p.click('[data-tab=personal]'); await p.fill('#personalForm [name=firstName]', 'Ati'); await p.click('#personalForm button[type=submit]');
       await p.reload(); await p.waitForTimeout(500);

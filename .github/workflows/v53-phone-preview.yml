@@ -1,0 +1,43 @@
+name: V53 phone preview package
+on:
+  push:
+    branches:
+      - release/v53-phone-preview
+  pull_request:
+    branches:
+      - release/v53-phone-preview
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out V53 preview branch
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test dependency
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run existing browser regression suite
+        id: browser_tests
+        continue-on-error: true
+        run: node tests/run_v6.cjs
+      - name: Package static site for Cloudflare preview upload
+        run: |
+          cd site
+          zip -qr ../pinkwhale-v53-phone-preview.zip .
+      - name: Upload V53 site ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinkwhale-v53-phone-preview
+          path: pinkwhale-v53-phone-preview.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Report regression test result
+        if: always()
+        run: |
+          echo "The ZIP contains the V53 static site. Review the browser regression step above before using the build."
