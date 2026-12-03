@@ -9,6 +9,7 @@
 <div class="hero"><h1>Dive Logbook</h1><p>Your dives, on your phone, with the technical details</p></div><main><style>
 .lbapp{max-width:900px;margin:0 auto}
 .lbapp *{box-sizing:border-box}
+.lbprof{display:flex;align-items:center;gap:.75rem;margin:1rem 0;padding:.8rem 1rem;border-radius:14px;background:linear-gradient(120deg,#040626,#11468C);color:#fff;text-decoration:none;box-shadow:0 3px 12px rgba(17,70,140,.18)}.lbprof b{display:block;font-family:'Permanent Marker',cursive;font-weight:400;font-size:1.1rem;color:#fff}.lbprof small{display:block;color:#cfe0ff;font-size:.82rem}.lbprofi{font-size:1.7rem}.lbprofa{margin-left:auto;font-size:1.6rem;color:#F21D81}.lbprof:hover{filter:brightness(1.1)}
 .lbcard{background:#fff;border:1px solid #dde;border-radius:14px;padding:1rem 1.1rem;margin:1rem 0;box-shadow:0 3px 12px rgba(17,70,140,.07)}
 .lbnote{background:#f3effa;border-radius:12px;padding:.8rem 1rem;margin:1rem 0;font-size:.93rem}
 .lbwarn{background:#fff4d6;border:1px solid #f0cf72;border-radius:12px;padding:.8rem 1rem;margin:1rem 0;font-size:.93rem}
@@ -46,6 +47,7 @@ canvas.sig{border:1px dashed #9aa0c0;border-radius:10px;width:100%;max-width:340
 </style>
 <div class="lbapp" id="lb">
 <div class="lbscreen">
+<a class="lbprof" href="/diver/"><span class="lbprofi">🤿</span><span><b>My diver profile</b><small>Personal details, Diver ID, certifications, health and insurance</small></span><span class="lbprofa">›</span></a>
 <div id="lbinstall"></div>
 <div id="lbbackwarn"></div>
 <div class="lbstats" id="lbstats"></div>
@@ -451,4 +453,5 @@ addEventListener('keydown',function(e){if(e.key==='Escape')tog(false)});
 function thm(){try{return localStorage.getItem('pwc-theme')||'light'}catch(e){return 'light'}}function applyTh(v){var d=v==='dark'||(v==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.setAttribute('data-theme','dark');else document.documentElement.removeAttribute('data-theme');try{localStorage.setItem('pwc-theme',v)}catch(e){}p.querySelectorAll('.lgap button').forEach(function(b){b.className=b.getAttribute('data-th')===v?'on':''})}p.querySelectorAll('.lgap button').forEach(function(b){b.onclick=function(){applyTh(b.getAttribute('data-th'))}});applyTh(thm());document.body.appendChild(p);document.body.appendChild(f);
 window.pwcTh=applyTh;window.pwcThm=thm;addEventListener('load',function(){try{if(cur()!=='en'||localStorage.getItem('pwc-lang-asked'))return;localStorage.setItem('pwc-lang-asked','1')}catch(e){return}
 var n=(navigator.language||'en').toLowerCase();if(n.indexOf('en')===0)return;setTimeout(function(){tog(true)},1200)})})()</script>
+<script src="/diver/avatar.js?v=1" defer></script>
 </body></html>
