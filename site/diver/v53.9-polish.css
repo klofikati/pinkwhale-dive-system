@@ -1,5 +1,5 @@
 /* Pinkwhale V53.9 — refined marine interface */
-:root{
+:root{--pink:var(--pw-accent-2);
   --pw-accent:#D9073F;--pw-accent-2:#F21D81;--pw-ink:#15283b;
   --pw-muted:#65798a;--pw-surface:#ffffff;--pw-page:#f3f7fa;
   --pw-line:#dce6ed;--pw-shadow:0 16px 40px rgba(4,22,45,.08);
@@ -57,5 +57,7 @@ html[data-pw-mode="dark"] .pw-brand-panel .brand-preview{background:#12263a;bord
 html[data-pw-mode="dark"] .pw-brand-panel .field label{color:var(--pw-ink)}
 html[data-pw-mode="dark"] .pw-brand-panel .field input[type=text],html[data-pw-mode="dark"] .pw-brand-panel .field select{background:#0b1928;color:#e7f0f6;border-color:#355069}
 html[data-pw-mode="dark"] .pw-brand-panel .logo-upload{border-color:#355069}
+html[data-pw-mode="dark"] input:not([type=checkbox]):not([type=radio]):not([type=file]),html[data-pw-mode="dark"] select,html[data-pw-mode="dark"] textarea{background:#0b1928;color:#e7f0f6;border-color:#355069}
+html[data-pw-mode="dark"] .empty.large{border-color:#355069;color:#b5c6d2}
 @media(max-width:640px){.shell{padding:18px 10px}.content{padding:15px}.pw-brand-panel .brand-preview{align-items:flex-start}.pw-brand-panel .field input[type=text],.pw-brand-panel .field select{max-width:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
