@@ -1,0 +1,40 @@
+/* Pinkwhale brand layer (V53.2). Loaded last on /diver/ so every page uses the 5 brand colours and
+   Permanent Marker titles, like the rest of pinkwhaleclub.com. Colours only, no layout changes.
+   Brand: red #D9073F, pink #F21D81, deep navy #040626, blue #11468C, sky blue #0487D9. */
+:root{--navy:#040626;--navy2:#11468C;--pink:#F21D81;--cyan:#0487D9;--red:#D9073F;--blue:#11468C;--sky:#0487D9;--ink:#040626}
+
+/* Titles: Permanent Marker, the site's brand font */
+.welcome h1,.panel-head h2,.onboard-card h1,.onboard-card h2,.identity-card h3,.brand{font-family:'Permanent Marker',cursive;font-weight:400;letter-spacing:.3px}
+.welcome h1{letter-spacing:0;color:var(--navy)}.welcome h1 span{color:var(--pink)}
+.panel-head h2{color:var(--navy)}
+.brand b{color:var(--pink)}.brand small{font-family:system-ui,sans-serif;color:#9fc3e6}
+
+/* Top bar and buttons */
+.topbar{background:var(--navy)}
+.primary{background:var(--pink);box-shadow:0 5px 14px #F21D8133}
+.secondary{background:#e8f1fb;color:var(--blue)}
+.danger{background:#fde8ee;color:var(--red)}
+.outline{border-color:#4b6fa3}
+.eyebrow,.onboard-eyebrow{color:var(--pink)}
+.text-btn{color:var(--pink)}
+
+/* Side tabs */
+.tab:hover,.tab.active{background:#fde6f2;color:var(--pink)}
+.tab.active span{color:var(--pink)}
+.avatar{background:#fde6f2}
+
+/* Notices and cards */
+.notice{background:#e8f4fc;border-color:#bfe0f6;color:#11468C}.notice b{color:var(--navy)}
+.next-card{background:#eef6fd;border-color:#cfe6f8}
+.agency-mark{background:#e8f1fb;color:var(--blue)}
+.gear-card strong{color:var(--pink)}
+.tag{background:#e8f4fc;color:var(--blue)}
+.form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus{border-color:var(--pink);box-shadow:0 0 0 3px #F21D8122}
+.checklist input,.privacy-list input{accent-color:var(--pink)}
+footer span{color:var(--pink)}
+.toast,#dvtoast{background:var(--navy)}
+
+/* Role-first onboarding screen */
+.onboarding{background:linear-gradient(145deg,#040626 0%,#11468C 60%,#F21D81 150%)}
+.onboard-brand{color:var(--navy)}.onboard-brand b{color:var(--pink);font-family:'Permanent Marker',cursive;font-weight:400}
+.onboard-card h1{color:var(--navy)}
