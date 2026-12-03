@@ -48,6 +48,9 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
       const basic = await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_onboarding_v1')));
       ok(basic.primaryRole === 'non_diver' && basic.basic.displayName === 'Ocean Friend', 'T0 non-diver can create a lightweight community profile');
       ok(await p.isVisible('#role-home') && (await p.textContent('#role-home')).includes('community'), 'T0 non-diver receives community home, not diver dashboard');
+      await p.click('#switchRole'); await p.click('[data-role=certified_diver]');
+      const switched = await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_onboarding_v1')));
+      ok(switched.primaryRole === 'certified_diver' && switched.roles.includes('non_diver') && await p.isVisible('#diverIdentityId'), 'T0 user can add/switch roles without losing previous role');
       ok(!errs.length, 'T0 non-diver onboarding no page errors', errs.join('|')); await c.close(); }
     { const c = await ctxOf(); const p = await c.newPage(); const errs = errsOf(p);
       await p.goto(BASE + '/diver/'); await p.click('[data-role=dive_centre]');
@@ -166,5 +169,7 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
       await c.close(); }
   } catch (e) { fail++; results.push('FAIL crashed :: ' + (e && e.stack || e)); }
   finally { await browser.close(); srv.kill(); }
-  console.log(results.join('\n')); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+  console.log(results.join('
+')); console.log(`
+${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
