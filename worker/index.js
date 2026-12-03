@@ -63,7 +63,7 @@ async function readJson(request, max=4096) {
   if (length > max) throw new Error('Request body is too large');
   const text = await request.text();
   if (text.length > max) throw new Error('Request body is too large');
-  return JSON.parse(text || '{}');
+  try { return JSON.parse(text || '{}'); } catch (e) { throw new Error('Invalid JSON body'); }
 }
 function cleanWords(value, fallback, max=18) {
   const s = String(value || fallback).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,max).replace(/-$/,'');
@@ -97,7 +97,7 @@ async function reserveDiverId(request, env, account) {
 }
 async function me(env, account) {
   const profile = await env.DB.prepare('SELECT p.display_name,p.favourite_animal,i.public_code FROM diver_profiles p LEFT JOIN diver_public_ids i ON i.account_id=p.account_id AND i.retired_at IS NULL WHERE p.account_id=?').bind(account.id).first();
-  return reply({ account: { id:account.id,email:account.email }, diver: profile || null });
+  return reply({ account: { authenticated:true, email:account.email }, diver: profile || null });
 }
 export default {
   async fetch(request, env) {
@@ -121,7 +121,7 @@ export default {
       if (env.ASSETS) return env.ASSETS.fetch(request);
       return fail(404,'NOT_FOUND','Not found.');
     } catch (error) {
-      if (String(error.message).includes('body is too large')) return fail(413,'BODY_TOO_LARGE',error.message);
+      if (String(error.message).includes('body is too large')) return fail(413,'BODY_TOO_LARGE',error.message);\n      if (String(error.message).includes('Invalid JSON body')) return fail(400,'INVALID_JSON','Send a valid JSON request body.');
       return fail(500,'INTERNAL_ERROR','The request could not be completed.');
     }
   }
