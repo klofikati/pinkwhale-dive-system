@@ -20,13 +20,13 @@ jobs:
         run: |
           node --check site/diver/diver.js
           node --check site/diver/branding.js
-          node --check site/sw.js
+          node --check site/sw.js\n          node --check tests/run_v53_9_branding.cjs
       - name: Install browser test dependency
         run: npm install --no-save playwright
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run existing V6 browser regression suite
-        run: node tests/run_v6.cjs
+        run: |\n          node tests/run_v6.cjs\n          node tests/run_v53_9_branding.cjs
       - name: Package Cloudflare static assets
         run: |
           cd site
