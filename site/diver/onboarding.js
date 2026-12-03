@@ -15,7 +15,7 @@ const agencies=['PADI','SSI','SDI','TDI','PFI','ERDI','NAUI','CMAS','BSAC','RAID
 const departments=['Scuba diving','Freediving','Snorkelling','Training & courses','Guided fun dives','Technical diving','Equipment rental','Boat trips','Retail / shop','Food & restaurant','Accommodation'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function show(){document.body.classList.add('app-locked');$('onboarding').classList.remove('hidden');$('role-home').classList.add('hidden')}
-function hide(){document.body.classList.remove('app-locked');$('onboarding').classList.add('hidden')}
+function hide(){document.body.classList.remove('app-locked');$('onboarding').classList.add('hidden');$('role-home').classList.add('hidden');const shell=document.querySelector('.shell');if(shell)shell.style.display='';}
 function head(k,title,lead){return '<p class="onboard-eyebrow">'+k+'</p><h1>'+title+'</h1><p class="onboard-lead">'+lead+'</p>'}
 function buttons(back,label='Continue'){return '<div class="onboard-actions">'+(back?'<button type="button" class="onboard-back" data-back>← Back</button>':'<span></span>')+'<button type="button" class="primary" data-next>'+label+' →</button></div>'}
 function render(){
@@ -48,7 +48,7 @@ function render(){
 function formValues(form){const fd=new FormData(form),out={};for(const [k,v] of fd.entries()){if(k==='associations'||k==='departments'){(out[k]??=[]).push(v)}else out[k]=v}return out}
 function finish(payload){
  const prev=read()||{};const roleset=new Set(prev.roles||[]);roleset.add(role);
- const merged={...prev,...payload,roles:[...roleset],primaryRole:prev.primaryRole||role,onboardingComplete:true,updatedAt:new Date().toISOString()};
+ const merged={...prev,...payload,roles:[...roleset],primaryRole:role,onboardingComplete:true,updatedAt:new Date().toISOString()};
  try{localStorage.setItem(KEY,JSON.stringify(merged));saved=merged}catch(e){alert('Could not save your profile on this device. Please check available storage.');return}
  if(role==='certified_diver'||role==='professional'){hide();document.body.dataset.userRole=role;if(role==='professional'){const banner=document.createElement('div');banner.className='notice';banner.id='roleBanner';banner.innerHTML='<b>Professional profile selected.</b> Your personal diver profile is available below. Instructor qualifications and work history will have their own professional workspace.';const shell=document.querySelector('.shell');if(shell&&!$('roleBanner'))shell.insertBefore(banner,shell.children[1]);}return}
  renderHome(merged);
@@ -79,7 +79,7 @@ $('onboard-content').addEventListener('click',e=>{
  if(step==='basic'){finish({basic:formValues($('basicForm'))});return}
  }
 });
-if(saved?.onboardingComplete){
+const switcher=$('switchRole');if(switcher)switcher.addEventListener('click',()=>{step='role';render()});\nif(saved?.onboardingComplete){
  role=saved.primaryRole;
  if(role==='certified_diver'||role==='professional'){hide();if(role==='professional'){document.body.dataset.userRole=role;const shell=document.querySelector('.shell');const banner=document.createElement('div');banner.className='notice';banner.innerHTML='<b>Professional profile selected.</b> Your personal diver profile is available here; instructor-specific tools are coming in a separate workspace.';shell.insertBefore(banner,shell.children[1]);}}
  else renderHome(saved);
