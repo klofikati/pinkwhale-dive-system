@@ -107,6 +107,7 @@ function parseCardText(text){
  const agency=['PADI','SSI','SDI','TDI','NAUI','CMAS','BSAC','RAID','NDL','PFI'].find(a=>new RegExp('\\b'+a+'\\b','i').test(upper));if(agency)out.agency=agency;
  const qual=lines.find(x=>/(open water|advanced|rescue|divemaster|instructor|nitrox|freediv|master scuba|scuba diver|specialty|speciality|deep diver|wreck diver|enriched air|first aid|emergency first response)/i.test(x));
  if(qual)out.qualification=qual.replace(/^(PADI|SSI|SDI|NAUI|CMAS|BSAC|RAID)\s+/i,'').trim();
+ const cardName=lines.find(x=>/^(?:diver\s+|student\s+|cardholder\s+)?name\s*[:#-]/i.test(x));if(cardName)out.cardholderName=cardName.replace(/^(?:diver\s+|student\s+|cardholder\s+)?name\s*[:#-]\s*/i,'').trim();
  const no=text.match(/\b(?:cert(?:ification)?(?:\s*(?:no\.?|number))?|card\s*(?:no\.?|number)|member\s*(?:no\.?|number)|id)\s*[:#-]?\s*([A-Z0-9][A-Z0-9-]{4,})/i);if(no)out.number=no[1];
  const centre=lines.find(x=>/(dive|training)\s*(centre|center)\s*[:#-]/i.test(x));if(centre)out.centre=centre.replace(/^.*?(?:centre|center)\s*[:#-]\s*/i,'').trim();
  const instructor=lines.find(x=>/instructor\s*[:#-]/i.test(x));if(instructor)out.instructor=instructor.replace(/^.*?instructor\s*[:#-]\s*/i,'').trim();
