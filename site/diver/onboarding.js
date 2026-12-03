@@ -15,7 +15,7 @@ const agencies=['PADI','SSI','SDI','TDI','PFI','ERDI','NAUI','CMAS','BSAC','RAID
 const departments=['Scuba diving','Freediving','Snorkelling','Training & courses','Guided fun dives','Technical diving','Equipment rental','Boat trips','Retail / shop','Food & restaurant','Accommodation'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function show(){document.body.classList.add('app-locked');$('onboarding').classList.remove('hidden');$('role-home').classList.add('hidden')}
-function hide(){document.body.classList.remove('app-locked');$('onboarding').classList.add('hidden');$('role-home').classList.add('hidden');const shell=document.querySelector('.shell');if(shell)shell.style.display='';}
+function hide(){document.body.classList.remove('app-locked');$('onboarding').classList.add('hidden');$('role-home').classList.add('hidden');const shell=document.querySelector('.shell');if(shell)shell.style.display='';const exportButton=$('exportTop');if(exportButton)exportButton.hidden=false;}
 function head(k,title,lead){return '<p class="onboard-eyebrow">'+k+'</p><h1>'+title+'</h1><p class="onboard-lead">'+lead+'</p>'}
 function buttons(back,label='Continue'){return '<div class="onboard-actions">'+(back?'<button type="button" class="onboard-back" data-back>← Back</button>':'<span></span>')+'<button type="button" class="primary" data-next>'+label+' →</button></div>'}
 function render(){
@@ -55,7 +55,7 @@ function finish(payload){
 }
 function renderHome(p){
  hide();document.querySelector('.topbar').style.display='flex';document.querySelector('.shell').style.display='none';
- const home=$('role-home');home.classList.remove('hidden');
+ const home=$('role-home');home.classList.remove('hidden');const exportButton=$('exportTop');if(exportButton)exportButton.hidden=true;
  const titles={non_diver:'Welcome to the diving community',aspiring_diver:'Your first step towards diving',dive_centre:'Your dive centre workspace',association:'Your association workspace'};
  const desc={non_diver:'Your community profile is ready. Explore dive sites, marine life and the global diving community.',aspiring_diver:'Your try-dive preference is saved. When you choose a centre, it can assign the training association and help you book.',dive_centre:'Your centre profile has been created locally. Staff, customer connections, boat lists and operations will be added to this workspace.',association:'Your organisation profile has been created locally. Regional scopes and standards publishing will be added to this workspace.'};
  const roleTitle=roles.find(r=>r[0]===p.primaryRole)?.[2]||'Profile';
