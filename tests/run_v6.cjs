@@ -169,7 +169,5 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
       await c.close(); }
   } catch (e) { fail++; results.push('FAIL crashed :: ' + (e && e.stack || e)); }
   finally { await browser.close(); srv.kill(); }
-  console.log(results.join('
-')); console.log(`
-${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
+  console.log(results.join('\\n')); console.log(`\\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
