@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const KEY='pwc_diver_profile_v1';
 const newId=()=>{try{return 'PWC-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)).toUpperCase()}catch(e){return 'PWC-'+Date.now().toString(36).toUpperCase()}};
-const blank=()=>({meta:{schemaVersion:2,diverId:newId(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()},personal:{},emergency:{},certifications:[],experience:{},health:{hasAllergies:'no',allergies:[],allergyNotes:'',diveRestrictions:''},insurance:{status:'unknown',type:'',provider:'',expiry:''},equipment:[],documents:{},preferences:{diveModes:['Recreational scuba'],units:'metric',language:'en'},sharing:{shareBasic:false,shareCerts:false,shareGear:false,shareExperience:false,shareEmergency:false}});
+const blank=()=>({meta:{schemaVersion:2,diverId:newId(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()},personal:{},emergency:{},certifications:[],experience:{},health:{hasAllergies:'no',allergies:[],allergyNotes:'',diveRestrictions:''},insurance:{status:'unknown',type:'',provider:'',expiry:''},equipment:[],documents:{},preferences:{diveModes:['Recreational scuba'],units:'metric',language:'en'},sharing:{shareBasic:false,shareCerts:false,shareGear:false,shareExperience:false,shareEmergency:false,shareHealth:false,shareInsurance:false}});
 let data=load();
 let liveLogbookStats=null;
 function normalize(raw){
