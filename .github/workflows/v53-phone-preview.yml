@@ -1,6 +1,10 @@
-name: V53 phone preview package
+name: V54 profile navigation preview package
 on:
   push:
+    branches:
+      - release/v53-phone-preview
+      - feature/v54-profile-navigation-clean
+  pull_request:
     branches:
       - release/v53-phone-preview
   pull_request:
@@ -29,15 +33,15 @@ jobs:
       - name: Package static site for Cloudflare preview upload
         run: |
           cd site
-          zip -qr ../pinkwhale-v53-phone-preview.zip .
+          zip -qr ../pinkwhale-v54-phone-preview.zip .
       - name: Upload V53 site ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: pinkwhale-v53-phone-preview
+          name: pinkwhale-v54-phone-preview
           path: pinkwhale-v53-phone-preview.zip
           if-no-files-found: error
           retention-days: 14
       - name: Report regression test result
         if: always()
         run: |
-          echo "The ZIP contains the V53 static site. Review the browser regression step above before using the build."
+          echo "The ZIP contains the V54 static site. Review the browser regression step above before using the build."
