@@ -1,0 +1,47 @@
+name: V53.9 preview checks
+on:
+  push:
+    branches:
+      - release/v53.9-modern-brand-offline
+  pull_request:
+    branches:
+      - development
+permissions:
+  contents: read
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check classic JavaScript syntax
+        run: |
+          node --check site/diver/diver.js
+          node --check site/diver/branding.js
+          node --check site/sw.js
+      - name: Install browser test dependency
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run existing V6 browser regression suite
+        run: node tests/run_v6.cjs
+      - name: Package Cloudflare static assets
+        run: |
+          cd site
+          zip -qr ../pinkwhale-v53.9-preview.zip .
+          cd ..
+          SIZE=$(stat -c%s pinkwhale-v53.9-preview.zip)
+          echo "ZIP size: $SIZE bytes"
+          if [ "$SIZE" -ge $((25*1024*1024)) ]; then
+            echo "Package must be smaller than 25 MB."
+            exit 1
+          fi
+      - name: Upload preview package
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinkwhale-v53.9-preview
+          path: pinkwhale-v53.9-preview.zip
+          if-no-files-found: error
+          retention-days: 14
