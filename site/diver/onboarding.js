@@ -50,7 +50,7 @@ function finish(payload){
  const prev=read()||{};const roleset=new Set(prev.roles||[]);roleset.add(role);
  const merged={...prev,...payload,roles:[...roleset],primaryRole:role,onboardingComplete:true,updatedAt:new Date().toISOString()};
  try{localStorage.setItem(KEY,JSON.stringify(merged));saved=merged}catch(e){alert('Could not save your profile on this device. Please check available storage.');return}
- if(role==='certified_diver'||role==='professional'){hide();document.body.dataset.userRole=role;if(role==='professional'){const banner=document.createElement('div');banner.className='notice';banner.id='roleBanner';banner.innerHTML='<b>Professional profile selected.</b> Your personal diver profile is available below. Instructor qualifications and work history will have their own professional workspace.';const shell=document.querySelector('.shell');if(shell&&!$('roleBanner'))shell.insertBefore(banner,shell.children[1]);}return}
+ const oldBanner=$('roleBanner');if(oldBanner)oldBanner.remove();\n if(role==='certified_diver'||role==='professional'){hide();document.body.dataset.userRole=role;if(role==='professional'){const banner=document.createElement('div');banner.id='roleBanner';banner.className='notice';banner.id='roleBanner';banner.innerHTML='<b>Professional profile selected.</b> Your personal diver profile is available below. Instructor qualifications and work history will have their own professional workspace.';const shell=document.querySelector('.shell');if(shell&&!$('roleBanner'))shell.insertBefore(banner,shell.children[1]);}return}
  renderHome(merged);
 }
 function renderHome(p){
@@ -82,7 +82,7 @@ $('onboard-content').addEventListener('click',e=>{
 const switcher=$('switchRole');if(switcher)switcher.addEventListener('click',()=>{step='role';render()});
 if(saved?.onboardingComplete){
  role=saved.primaryRole;
- if(role==='certified_diver'||role==='professional'){hide();if(role==='professional'){document.body.dataset.userRole=role;const shell=document.querySelector('.shell');const banner=document.createElement('div');banner.className='notice';banner.innerHTML='<b>Professional profile selected.</b> Your personal diver profile is available here; instructor-specific tools are coming in a separate workspace.';shell.insertBefore(banner,shell.children[1]);}}
+ if(role==='certified_diver'||role==='professional'){hide();if(role==='professional'){document.body.dataset.userRole=role;const shell=document.querySelector('.shell');const banner=document.createElement('div');banner.id='roleBanner';banner.className='notice';banner.innerHTML='<b>Professional profile selected.</b> Your personal diver profile is available here; instructor-specific tools are coming in a separate workspace.';shell.insertBefore(banner,shell.children[1]);}}
  else renderHome(saved);
 }else{step='role';render()}
 })();
