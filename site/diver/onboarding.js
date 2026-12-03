@@ -79,7 +79,8 @@ $('onboard-content').addEventListener('click',e=>{
  if(step==='basic'){finish({basic:formValues($('basicForm'))});return}
  }
 });
-const switcher=$('switchRole');if(switcher)switcher.addEventListener('click',()=>{step='role';render()});\nif(saved?.onboardingComplete){
+const switcher=$('switchRole');if(switcher)switcher.addEventListener('click',()=>{step='role';render()});
+if(saved?.onboardingComplete){
  role=saved.primaryRole;
  if(role==='certified_diver'||role==='professional'){hide();if(role==='professional'){document.body.dataset.userRole=role;const shell=document.querySelector('.shell');const banner=document.createElement('div');banner.className='notice';banner.innerHTML='<b>Professional profile selected.</b> Your personal diver profile is available here; instructor-specific tools are coming in a separate workspace.';shell.insertBefore(banner,shell.children[1]);}}
  else renderHome(saved);
