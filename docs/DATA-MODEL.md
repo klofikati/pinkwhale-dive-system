@@ -12,6 +12,34 @@ Status: proposed shared model for review. This document defines data boundaries 
 6. **Keep disciplines distinct.** Recreational scuba, technical diving, public safety diving and freediving are separate programme domains, even when published by the same training organisation.
 7. **Protect existing data.** The legacy `pinkwhale-logbook` v1 and `pinkwhale-map` v1 databases remain untouched. New records belong in the new application stores.
 
+## Configurable dive-centre operations
+
+Centres do not share one staffing model. Never assume a fixed department chart or require a centre to activate departments it does not have.
+
+A `DiveCentreProfile` contains:
+- `services[]`: optional customer-facing services actually offered (food/drinks, accommodation, transfers, equipment rental, private boat trips, snorkelling trips, retail, etc.).
+- `departments[]`: optional teams that physically/operationally exist at this centre.
+- `responsibilityAssignments`: a mapping from operational task to the role/team responsible.
+
+Each task assignment can target:
+- `instructors_guides`
+- `dedicated_department`
+- `shared_team`
+- `centre_manager`
+- `external_provider`
+- `not_provided`
+
+Initial configurable tasks include tank filling/handling, equipment preparation/fitting, boat preparation/loading, customer check-in/paperwork, and food/refreshments. Add tasks over time without changing the model.
+
+A task assignment is not a claim that the person is qualified to perform a regulated activity. Staff membership and required qualifications/verification are separate checks at the time a task or dive is assigned.
+
+Examples:
+- Small centre: instructors handle tanks, equipment and check-in; no food service.
+- Larger centre: tank team handles cylinders, equipment team prepares rental gear, boat crew handles loading, and kitchen team handles food.
+- Mixed centre: dedicated tank staff, instructors fit equipment, and an external provider supplies meals.
+
+A centre can change its configuration as staffing and services change. Preserve configuration history once operational bookings/tasks rely on it, so historical activity can be interpreted against the configuration in force at that time. A profile setup default must not silently rewrite responsibility assignments on existing trips.
+
 ## Platform identity and role-first onboarding
 
 A single person has one platform account and may hold multiple roles. Roles select workspaces and permissions; they do not create duplicate people.
