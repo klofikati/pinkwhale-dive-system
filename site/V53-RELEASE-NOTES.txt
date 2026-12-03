@@ -41,3 +41,7 @@ Suggested phone test
 Release/deployment safety
 -------------------------
 This is a development snapshot only. It must be deployed to an isolated Cloudflare Worker preview / test hostname. Do not upload it over the Pinkwhale Club production site or bind it to pinkwhaleclub.com.
+
+Packaging
+---------
+A GitHub Actions workflow creates a ZIP of the static `site/` folder and uploads it as a 14-day build artifact. The workflow does not deploy to Cloudflare or touch production.
