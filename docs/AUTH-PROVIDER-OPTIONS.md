@@ -68,11 +68,21 @@ Trade-offs:
 - Self-hosted enterprise pricing is custom, not a simple free self-hosted option.
 - Confirm actual data region, operational model and plan requirements before use.
 
+## Compatibility with the current API foundation
+
+The current development Worker expects RS256-signed JWT bearer access tokens and validates issuer, audience, expiry and JWKS signature.
+
+- Logto documents JWT access tokens for registered API resources, including JWKS-based signature validation. Its step-up flow can request fresh authentication and exposes authentication-context claims such as `auth_time`, `acr` and `amr`. Sources: https://docs.logto.io/authorization/validate-access-tokens and https://docs.logto.io/end-user-flows/step-up-authentication
+- ZITADEL allows the application token type to be configured as opaque or JWT. Its documentation describes both token forms and recommends JWT-profile validation or introspection depending on the API design. The current Worker would need JWT access tokens (or a deliberate change to use introspection). Sources: https://zitadel.com/docs/guides/manage/console/applications-overview and https://zitadel.com/docs/guides/integrate/token-introspection
+- authentik supports OIDC and WebAuthn, but the exact access-token claims, issuer/audience and JWKS configuration must be proven in a test instance before integration.
+
 ## Preliminary direction
 
-For maximum control and a low software-licence cost, authentik and Logto self-hosted deserve a hands-on comparison. For minimum infrastructure administration, managed Logto or ZITADEL may be easier but introduce plan limits, recurring costs and provider/data-location considerations.
+For maximum infrastructure control, authentik self-hosted is a strong candidate, but it requires us to operate a separate server. For minimum infrastructure administration, managed ZITADEL or Logto may be easier but introduce plan limits, recurring costs and provider/data-location considerations.
 
-No provider is selected in this document.
+A low-risk proof of concept could test ZITADEL's free EU-residency plan with test accounts only. Its currently listed 100 daily active user limit may be enough for a small prototype, but it is not a long-term scale assumption. We must verify whether the required custom-domain/passkey setup is available on that plan and test JWT access tokens against the Worker before making a decision.
+
+No provider is selected in this document. Do not create a provider tenant, configure real users or incur costs without explicit approval.
 
 ## Recommended proof of concept
 
