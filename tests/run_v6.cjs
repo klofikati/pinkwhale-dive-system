@@ -59,6 +59,22 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
       for (const selector of ['#centreForm input[name=departments][value="Scuba diving"]','#centreForm input[name=services][value="Food / drinks"]']) await p.locator(selector).evaluate(el => { el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); }); await p.selectOption('#centreForm [name=responsibility_tanks]', 'dedicated'); await p.selectOption('#centreForm [name=responsibility_equipment]', 'instructors'); await p.selectOption('#centreForm [name=responsibility_food]', 'shared'); await p.click('[data-next]');
       const centre = await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_onboarding_v1')));
       ok(centre.centre.name === 'Test Reef Centre' && centre.centre.associations.length === 2 && centre.centre.departments.includes('Scuba diving') && centre.centre.services.includes('Food / drinks') && centre.centre.responsibilities.tanks === 'dedicated' && centre.centre.responsibilities.equipment === 'instructors' && centre.centre.responsibilities.food === 'shared', 'T0 centre can configure services and route each responsibility to different teams');
+      await p.waitForSelector('#centreOps', {timeout:5000});
+      await p.click('[data-tab=team]'); await p.click('[data-show=staff]');
+      await p.fill('[data-form=staff] [name=name]', 'Rin'); await p.fill('[data-form=staff] [name=team]', 'Equipment team'); await p.fill('[data-form=staff] [name=role]', 'Equipment technician'); await p.locator('[data-form=staff] button').click();
+      await p.click('[data-tab=trips]'); await p.click('[data-show=trip]');
+      await p.fill('[data-form=trip] [name=customer]', 'Test Diver'); await p.fill('[data-form=trip] [name=name]', 'Morning reef booking'); await p.fill('[data-form=trip] [name=date]', '2026-12-10'); await p.fill('[data-form=trip] [name=equipment]', 'BCD M, wetsuit S'); await p.fill('[data-form=trip] [name=tanks]', '12L aluminium, Nitrox request'); await p.locator('[data-form=trip] button').click();
+      const ops = await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_centre_ops_v1')));
+      const booking = ops.trips[0];
+      ok(booking.bookingStatus === 'pending_confirmation' && booking.customer === 'Test Diver' && booking.equipment === 'BCD M, wetsuit S' && booking.tanks === '12L aluminium, Nitrox request', 'T0 booking captures customer, equipment and tank requirements');
+      ok(booking.tasks.some(t => /Equipment/.test(t.title)) && booking.tasks.some(t => /Tank/.test(t.title)) && booking.tasks.some(t => /Instructor/.test(t.title)) && booking.tasks.some(t => /paperwork/i.test(t.title)), 'T0 new booking generates equipment, tank, instructor and paperwork tasks');
+      const equip = booking.tasks.find(t => /Equipment/.test(t.title));
+      await p.selectOption('[data-assignee="'+booking.id+'|'+equip.id+'"]', 'Rin');
+      const assigned = await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_centre_ops_v1')));
+      ok(assigned.trips[0].tasks.find(t => /Equipment/.test(t.title))?.status === 'assigned', 'T0 assigning a team member moves a pending task to assigned');
+      await p.click('[data-confirm="'+booking.id+'"]');
+      const confirmed = await p.evaluate(() => JSON.parse(localStorage.getItem('pwc_centre_ops_v1')));
+      ok(confirmed.trips[0].bookingStatus === 'confirmed', 'T0 centre can confirm a booking separately from preparation task completion');
       ok(!errs.length, 'T0 centre onboarding no page errors', errs.join('|')); await c.close(); }
     { const c = await ctxOf(); const p = await c.newPage(); const errs = errsOf(p);
       await p.goto(BASE + '/diver/'); await p.click('[data-role=association]');
