@@ -1,0 +1,41 @@
+PINKWHALE DIVE SYSTEM — V53.9 PREVIEW
+======================================
+
+Purpose
+-------
+A separate preview branch for the modern marine interface and optional personal branding work.
+It is not production and must not be connected to pinkwhaleclub.com.
+
+Starting point
+--------------
+Based on the current development branch (V6 data-safety foundation), not on an unavailable V53.8 ZIP.
+The diver profile and existing logbook/map data stores are preserved; no IndexedDB database is renamed,
+deleted, or version-bumped.
+
+V53.9 work in this preview
+--------------------------
+- Refined marine-inspired visual layer for the diver profile.
+- Optional personal app appearance settings: system/light/dark mode, display name, logo and accent colours.
+- Personal branding preferences are stored locally and do not alter any dive centre branding or another user's settings.
+- Branding preferences and new interface assets are cached for offline use.
+- GitHub Actions checks JavaScript syntax, runs the existing V6 browser regression suite, and packages the static site.
+- The release package is rejected if it is 25 MB or larger.
+
+Not yet implemented
+-------------------
+- Dive-centre branding and the separate dive-centre workspace are not yet integrated into this branch.
+- Instructor-specific brand selection in centre communications/documents is not yet implemented.
+- No cloud account, cross-device sync, shared messaging, online booking or payments are created by this UI layer.
+- No live deployment has been performed.
+
+Deployment
+----------
+This branch includes a separate Cloudflare Workers static-assets configuration.
+For an automatic preview, connect this GitHub repository/branch to a NEW Cloudflare Worker through Workers Builds.
+Do not bind it to pinkwhaleclub.com or the production Pages project.
+The GitHub Actions ZIP is a fallback artifact, not a Worker upload package.
+
+Test notes
+----------
+Review the V53.9 GitHub Actions run. The existing V6 regression suite checks data-preservation and core flows.
+Manual checks are still required for the new appearance controls, mobile layout and offline refresh.
