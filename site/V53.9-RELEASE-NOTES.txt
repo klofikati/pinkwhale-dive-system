@@ -18,7 +18,7 @@ V53.9 work in this preview
 - Optional personal app appearance settings: system/light/dark mode, display name, logo and accent colours.
 - Personal branding preferences are stored locally and do not alter any dive centre branding or another user's settings.
 - Branding preferences and new interface assets are cached for offline use.
-- GitHub Actions checks JavaScript syntax, runs the existing V6 browser regression suite, and packages the static site.
+- GitHub Actions checks JavaScript syntax, runs the existing V6 regression suite plus a V53.9 appearance/branding browser test, and packages the static site.
 - The release package is rejected if it is 25 MB or larger.
 
 Not yet implemented
