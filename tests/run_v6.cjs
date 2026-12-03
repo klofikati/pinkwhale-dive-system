@@ -29,7 +29,8 @@ const readDb = (page, name) => page.evaluate(async (name) => {
 }, name);
 
 function auto(page) { if (page._aa) return; page._aa = true; page.on('dialog', d => d.accept().catch(() => {})); }
-async function enterDiver(page) { await page.goto(BASE + '/diver/'); const first = page.locator('[data-role=certified_diver]'); if (await first.count()) await first.click(); await page.waitForTimeout(250); }\nasync function restoreLogbook(page, f) { auto(page); await page.goto(BASE + '/logbook/'); await page.waitForTimeout(400); await page.setInputFiles('#lbfile', f); await page.waitForSelector('#lbmerge'); await page.click('#lbmerge'); await page.waitForTimeout(800); }
+async function enterDiver(page) { await page.goto(BASE + '/diver/'); const first = page.locator('[data-role=certified_diver]'); if (await first.count()) await first.click(); await page.waitForTimeout(250); }
+async function restoreLogbook(page, f) { auto(page); await page.goto(BASE + '/logbook/'); await page.waitForTimeout(400); await page.setInputFiles('#lbfile', f); await page.waitForSelector('#lbmerge'); await page.click('#lbmerge'); await page.waitForTimeout(800); }
 async function restoreMap(page, f) { auto(page); await page.goto(BASE + '/divemap/'); await page.waitForTimeout(800); await page.setInputFiles('#dmrest', f); await page.waitForTimeout(1200); }
 const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x))); return e; };
 
