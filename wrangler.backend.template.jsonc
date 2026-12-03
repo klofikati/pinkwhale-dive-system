@@ -1,0 +1,23 @@
+// Template for the separate development API Worker. Do not deploy until the D1 database ID
+// has been created in Cloudflare and substituted below. No production routes or custom domains.
+{
+  "name": "pinkwhale-dive-api-dev",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "vars": {
+    "JWT_ISSUER": "REPLACE_WITH_OIDC_ISSUER",
+    "JWT_AUDIENCE": "REPLACE_WITH_OIDC_CLIENT_ID",
+    "JWKS_URL": "REPLACE_WITH_OIDC_JWKS_URL",
+    "ALLOWED_ORIGINS": "REPLACE_WITH_DEVELOPMENT_APP_ORIGIN"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "pinkwhale-dive-dev",
+      "database_id": "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
