@@ -76,6 +76,30 @@ The diver's actual qualification as issued by an agency.
 
 The qualification record retains the issuing agency and original title. Do not silently convert it into the centre's agency level.
 
+### 5. DiverHealthProfile and DiverInsurance
+
+These records belong to the diver, not to an individual dive centre.
+
+**DiverHealthProfile** (minimal initial scope):
+- `diverId`
+- `hasAllergies`: yes/no
+- `allergies[]`: selected common categories plus optional diver-entered detail
+- `doctorAdvisedRestrictions`: optional short self-reported note relevant to diving
+- `updatedAt`, `lastConfirmedAt`
+- `sharingGrants[]`: explicit centre/booking-scoped permissions, category, purpose, grantedAt, expiresAt and revokedAt
+
+The initial UI must stay short: ask whether the diver has allergies; only show common choices and an optional note when the answer is yes. A future medical screening questionnaire and physician evaluation are separate records and must not be inferred from this short profile. A self-reported restriction is not a diagnosis or medical clearance. The app must never independently declare a diver fit to dive.
+
+**DiverInsurance**:
+- `diverId`
+- `status`: yes, no, or unknown
+- `type`: diving accident, travel, health, combined, or other
+- `provider`, `expiry` (optional)
+- `updatedAt`
+- sharing is a separate, explicit permission
+
+Centres receive only the relevant information for a booking and only through an active permission. Food-related allergy alerts go to relevant food-service staff; dive restrictions go to assigned dive operations/instructors. Do not expose a full medical profile to all staff by default.
+
 ### 5. RecognitionRecord
 
 Optional, explicit mapping where one association recognises a qualification from another association for a defined purpose.
@@ -174,7 +198,7 @@ Responses are independent: one person's "not okay" does not prevent the others f
 - Never use an unverified card OCR result as a verified qualification.
 - Never overwrite a source rule silently. Create a new version and mark the previous one superseded.
 - Do not store full copyrighted manuals or large copied passages in the repository. Store concise factual summaries and source provenance; retain source PDFs privately where permitted.
-- Minimise personal data. Medical or other sensitive details are out of scope for this standards model and require separate privacy/security design.
+- Minimise personal data. Health and insurance records are diver-owned and require separate, explicit, purpose-limited sharing permissions and stronger security than ordinary profile fields. The V7 browser prototype is unencrypted and must not be used for real sensitive medical information or insurance policy numbers.
 
 ## V6 implementation boundary
 
