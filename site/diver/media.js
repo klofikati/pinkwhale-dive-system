@@ -1,0 +1,10 @@
+(()=>{'use strict';
+const DB='pwc-diver-media',STORE='images',urls=new Map();
+function open(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE)};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function tx(db,mode,fn){return new Promise((resolve,reject)=>{const t=db.transaction(STORE,mode),s=t.objectStore(STORE);let req;try{req=fn(s)}catch(e){reject(e);return}if(req){req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)}else{t.oncomplete=()=>resolve();t.onerror=()=>reject(t.error)}})}
+async function compress(file){if(!file.type.startsWith('image/'))throw Error('Please choose an image file.');if(typeof createImageBitmap!=='function')return file;const bitmap=await createImageBitmap(file);const scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Image could not be prepared.')),'image/jpeg',.78))}
+async function put(file){const blob=await compress(file);const id='media-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));const db=await open();await tx(db,'readwrite',s=>s.put({blob,type:blob.type||file.type,name:file.name||'image'},id));db.close();return id}
+async function url(id){if(!id)return '';if(urls.has(id))return urls.get(id);const db=await open();const row=await tx(db,'readonly',s=>s.get(id));db.close();if(!row?.blob)return '';const u=URL.createObjectURL(row.blob);urls.set(id,u);return u}
+async function remove(id){if(!id)return;const db=await open();await tx(db,'readwrite',s=>s.delete(id));db.close();if(urls.has(id)){URL.revokeObjectURL(urls.get(id));urls.delete(id)}}
+window.PWC_MEDIA={put,url,remove};
+})();
