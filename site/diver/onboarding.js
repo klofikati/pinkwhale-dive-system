@@ -50,7 +50,8 @@ function finish(payload){
  const prev=read()||{};const roleset=new Set(prev.roles||[]);roleset.add(role);
  const merged={...prev,...payload,roles:[...roleset],primaryRole:role,onboardingComplete:true,updatedAt:new Date().toISOString()};
  try{localStorage.setItem(KEY,JSON.stringify(merged));saved=merged}catch(e){alert('Could not save your profile on this device. Please check available storage.');return}
- const oldBanner=$('roleBanner');if(oldBanner)oldBanner.remove();\n if(role==='certified_diver'||role==='professional'){hide();document.body.dataset.userRole=role;if(role==='professional'){const banner=document.createElement('div');banner.id='roleBanner';banner.className='notice';banner.id='roleBanner';banner.innerHTML='<b>Professional profile selected.</b> Your personal diver profile is available below. Instructor qualifications and work history will have their own professional workspace.';const shell=document.querySelector('.shell');if(shell&&!$('roleBanner'))shell.insertBefore(banner,shell.children[1]);}return}
+ const oldBanner=$('roleBanner');if(oldBanner)oldBanner.remove();
+ if(role==='certified_diver'||role==='professional'){hide();document.body.dataset.userRole=role;if(role==='professional'){const banner=document.createElement('div');banner.id='roleBanner';banner.className='notice';banner.id='roleBanner';banner.innerHTML='<b>Professional profile selected.</b> Your personal diver profile is available below. Instructor qualifications and work history will have their own professional workspace.';const shell=document.querySelector('.shell');if(shell&&!$('roleBanner'))shell.insertBefore(banner,shell.children[1]);}return}
  renderHome(merged);
 }
 function renderHome(p){
