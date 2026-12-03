@@ -292,3 +292,16 @@ Responses are independent: one person's "not okay" does not prevent the others f
 ## V6 implementation boundary
 
 This is a schema and behaviour contract, not a claim that the standards database is populated. The first implementation should use clearly labelled sample/test fixtures only. Production rules must be added one at a time after the relevant official source, edition, section and page have been checked. The existing logbook and dive map remain the source of truth for recorded dives and photos.
+
+
+## Centre management workspace: operations, finances and assets
+
+The local centre prototype adds operational records without assuming every centre has the same departments.
+
+- **Team roster:** staff name, operational team, role and optional contact. Team membership is workflow routing only; it is not proof of certification, qualification or authorisation.
+- **Trips and preparation:** each trip snapshots preparation tasks from the centre's configured responsibility assignments and active services. Tasks have pending, assigned, in-progress, completed, blocked and not-applicable states. The readiness summary reports checklist completion only; it is not a safety clearance or dive approval.
+- **Finances:** record income, customer/supplier reference, date, category, amount and paid/unpaid/partial state; record expenses separately; calculate current-month recorded income, expenses, net cash flow and outstanding income. These are manual records, not bank feeds, payment processing, tax accounting or audited financial statements.
+- **Assets:** track individual equipment and other assets with category, serial/asset number, current location, assigned person/team and status (available, in use, service, damaged, retired). This is an inventory log, not live GPS or automatic maintenance telemetry.
+- **Local prototype boundary:** records are stored in browser localStorage on the current device. No secure multi-user synchronisation, access control, bank/payment integration, accounting export, barcode/RFID scan or cloud backup is active. Do not enter sensitive customer or payment-card data.
+
+Production architecture should move these records to authenticated centre-scoped APIs with role-based permissions and immutable audit events. Financial records need currency, tax treatment, refunds, split/partial payments, reconciliation and export requirements before being used as formal accounts. Asset history should retain movements, assignments, maintenance/service events and trip allocations rather than overwrite past states.
