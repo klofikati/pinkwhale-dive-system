@@ -31,11 +31,11 @@ jobs:
         run: |
           cd site
           zip -qr ../pinkwhale-v54-phone-preview.zip .
-      - name: Upload V53 site ZIP
+      - name: Upload V54 site ZIP
         uses: actions/upload-artifact@v4
         with:
           name: pinkwhale-v54-phone-preview
-          path: pinkwhale-v53-phone-preview.zip
+          path: pinkwhale-v54-phone-preview.zip
           if-no-files-found: error
           retention-days: 14
       - name: Report regression test result
