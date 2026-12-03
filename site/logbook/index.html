@@ -451,4 +451,5 @@ addEventListener('keydown',function(e){if(e.key==='Escape')tog(false)});
 function thm(){try{return localStorage.getItem('pwc-theme')||'light'}catch(e){return 'light'}}function applyTh(v){var d=v==='dark'||(v==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.setAttribute('data-theme','dark');else document.documentElement.removeAttribute('data-theme');try{localStorage.setItem('pwc-theme',v)}catch(e){}p.querySelectorAll('.lgap button').forEach(function(b){b.className=b.getAttribute('data-th')===v?'on':''})}p.querySelectorAll('.lgap button').forEach(function(b){b.onclick=function(){applyTh(b.getAttribute('data-th'))}});applyTh(thm());document.body.appendChild(p);document.body.appendChild(f);
 window.pwcTh=applyTh;window.pwcThm=thm;addEventListener('load',function(){try{if(cur()!=='en'||localStorage.getItem('pwc-lang-asked'))return;localStorage.setItem('pwc-lang-asked','1')}catch(e){return}
 var n=(navigator.language||'en').toLowerCase();if(n.indexOf('en')===0)return;setTimeout(function(){tog(true)},1200)})})()</script>
+<script src="/diver/media.js?v=1"></script><script src="/app-nav.js?v=1"></script>
 </body></html>
