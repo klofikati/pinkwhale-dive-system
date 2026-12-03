@@ -34,7 +34,7 @@ function mount(){
  panel.innerHTML='<div class="panel-head"><div><p class="eyebrow">MAKE IT YOURS</p><h2>Appearance & branding</h2><p class="muted">Keep Pinkwhale as it is, or give your personal app its own look.</p></div></div>'+
  '<div class="brand-preview"><div class="preview-mark" id="pwPreviewMark">🐋</div><div><b id="pwPreviewName">Pinkwhale Club</b><div class="muted">Your personal app identity</div></div></div>'+
  '<div class="field"><label for="pwMode">App appearance</label><select id="pwMode"><option value="system">Follow device setting</option><option value="light">Light mode</option><option value="dark">Dark mode</option></select></div>'+
- '<div class="field"><label><input id="pwCustom" type="checkbox"> Customise my personal app branding</label><p class="hint">Optional. Your personal choices never change a dive centre's branding or another person's app.</p></div>'+
+ '<div class="field"><label><input id="pwCustom" type="checkbox"> Customise my personal app branding</label><p class="hint">Optional. Your personal choices never change the branding of a dive centre or another person.</p></div>'+
  '<div id="pwCustomFields" hidden><div class="field"><label for="pwName">Display name</label><input id="pwName" type="text" maxlength="48" placeholder="Your name or personal brand"></div>'+
  '<div class="field"><label for="pwAccent">Primary brand colour</label><input id="pwAccent" type="color"></div>'+
  '<div class="field"><label for="pwAccent2">Secondary brand colour</label><input id="pwAccent2" type="color"></div>'+
