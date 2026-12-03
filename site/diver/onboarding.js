@@ -48,7 +48,7 @@ function render(){
  return;
  }
 }
-function formValues(form){const fd=new FormData(form),out={};for(const [k,v] of fd.entries()){if(k==='associations'||k==='departments'){(out[k]??=[]).push(v)}else out[k]=v}return out}
+function formValues(form){const fd=new FormData(form),out={};for(const [k,v] of fd.entries()){if(k==='associations'||k==='departments'||k==='services'){(out[k]??=[]).push(v)}else out[k]=v}return out}
 function finish(payload){
  const prev=read()||{};const roleset=new Set(prev.roles||[]);roleset.add(role);
  const merged={...prev,...payload,roles:[...roleset],primaryRole:role,onboardingComplete:true,updatedAt:new Date().toISOString()};
