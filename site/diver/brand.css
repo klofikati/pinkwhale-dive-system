@@ -38,3 +38,13 @@ footer span{color:var(--pink)}
 .onboarding{background:linear-gradient(145deg,#040626 0%,#11468C 60%,#F21D81 150%)}
 .onboard-brand{color:var(--navy)}.onboard-brand b{color:var(--pink);font-family:'Permanent Marker',cursive;font-weight:400}
 .onboard-card h1{color:var(--navy)}
+
+/* V53.4: certification scan first, date format */
+.cert-head-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cert-head-actions .file-label{cursor:pointer}
+.scan-status{margin:-6px 0 14px;padding:10px 12px;border-radius:10px;background:#e8f4fc;color:var(--blue);font-size:13px}
+.scan-intro{margin:0;padding:12px 14px;border-radius:12px;background:#fde6f2;color:var(--navy);font-size:13px}
+.scan-intro b{color:var(--pink)}
+.cert-photo-grid input[type=file]{display:block;width:100%;margin-top:6px;padding:10px;border:2px dashed #F21D8166;border-radius:10px;background:#fff;font-size:13px}
+.date-format-choice{display:block;font-size:12px;font-weight:700;color:#486172}
+.date-format-choice select{display:block;width:100%;margin-top:6px;padding:11px 12px;border:1px solid #dce5ea;border-radius:8px;background:#fff;font:inherit;font-size:13px}
