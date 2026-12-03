@@ -8,7 +8,7 @@ let settings=read();
 const $=(s,r=document)=>r.querySelector(s);
 function apply(){
  const root=document.documentElement;
- const dark=settings.mode==='dark'||(settings.mode==='system&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+ const dark=settings.mode==='dark'||(settings.mode==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
  if(dark)root.setAttribute('data-pw-mode','dark');else root.removeAttribute('data-pw-mode');
  if(settings.custom){
   root.style.setProperty('--pw-accent',settings.accent||defaults.accent);
