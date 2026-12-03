@@ -1,0 +1,38 @@
+name: V54 branded preview package
+on:
+  push:
+    branches:
+      - feature/v54-profile-navigation-v53-3-brand
+  pull_request:
+    branches:
+      - claude/v53-brand
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branded V53.3 baseline
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test dependency
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser regression suite
+        id: browser_tests
+        run: node tests/run_v6.cjs
+      - name: Package static site for Cloudflare preview upload
+        run: |
+          cd site
+          zip -qr ../pinkwhale-v54-3-branded-preview.zip .
+      - name: Upload V54.3 branded site ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinkwhale-v54-3-branded-preview
+          path: pinkwhale-v54-3-branded-preview.zip
+          if-no-files-found: error
+          retention-days: 14
