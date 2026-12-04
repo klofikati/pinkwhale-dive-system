@@ -70,6 +70,14 @@ function setDivePhotos(id,arr){id=String(id);arr=(arr||[]).filter(isPhoto);retur
  }).then(function(ok){if(!ok)return {ok:false,err:lastErr||"write failed"};
   return getDivePhotos(id).then(function(back){var same=back.length===arr.length&&back.every(function(p,i){return p===arr[i]});return same?{ok:true}:{ok:false,err:"read-back check failed"}},function(e){return {ok:false,err:"read-back failed: "+((e&&(e.name||e.message))||e)}})})}
 
+/* Replace: the new logbook record and ALL photo changes go in ONE IndexedDB transaction over "kv" and "photos",
+   so they commit together or not at all. The page's in-memory logbook changes only after the commit. */
+function replaceAllAtomic(newDB,groups){return new Promise(function(res){
+ if(useMem){mem.db=newDB;mem.photos={};Object.keys(groups).forEach(function(id){groups[id].forEach(function(p,i){mem.photos[pkey(id,i)]=p})});res(true);return}
+ try{var tx=idb.transaction(["kv","photos"],"readwrite");txDone(tx,res);var ps=tx.objectStore("photos");ps.clear();
+  Object.keys(groups).forEach(function(id){groups[id].forEach(function(p,i){ps.put(p,pkey(id,i))})});
+  tx.objectStore("kv").put(newDB,"db")}catch(e){lastErr=e.name||String(e);res(false)}})}
+
 /* ---------- read-only access for other screens (map, diver profile, safety copy) ----------
    Contract: a failed read returns error != null. Consumers must show "could not read", never an empty logbook.
    Never creates the database: if it does not exist yet the open is cancelled, so no empty
@@ -99,7 +107,7 @@ window.PWDCore=window.PWDCore||{};
 window.PWDCore.logbook={
  NAME:NAME,VERSION:VERSION,MAXPH:MAXPH,
  openDB:openDB,kvGet:kvGet,kvPut:kvPut,kvDel:kvDel,clearPhotos:clearPhotos,allPhotos:allPhotos,
- getDivePhotos:getDivePhotos,setDivePhotos:setDivePhotos,
+ getDivePhotos:getDivePhotos,setDivePhotos:setDivePhotos,replaceAllAtomic:replaceAllAtomic,
  pkey:pkey,diveOf:diveOf,photoIdx:photoIdx,isPhoto:isPhoto,groupPhotos:groupPhotos,
  lastErr:function(){return lastErr},usingMemory:function(){return useMem},
  readExisting:readExisting

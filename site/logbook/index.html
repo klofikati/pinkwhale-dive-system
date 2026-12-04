@@ -81,7 +81,7 @@ function num(v){var n=parseFloat(String(v).replace(",","."));return isNaN(n)?nul
 var LBS=window.PWDCore.logbook;
 var openDB=LBS.openDB,kvGet=LBS.kvGet,kvPut=LBS.kvPut,kvDel=LBS.kvDel,clearPhotos=LBS.clearPhotos,allPhotos=LBS.allPhotos,
  getDivePhotos=LBS.getDivePhotos,setDivePhotos=LBS.setDivePhotos,pkey=LBS.pkey,diveOf=LBS.diveOf,photoIdx=LBS.photoIdx,
- isPhoto=LBS.isPhoto,groupPhotos=LBS.groupPhotos,MAXPH=LBS.MAXPH;
+ isPhoto=LBS.isPhoto,groupPhotos=LBS.groupPhotos,MAXPH=LBS.MAXPH,replaceAllAtomic=LBS.replaceAllAtomic;
 
 /* ---------- data ---------- */
 var DB=null;
@@ -357,16 +357,15 @@ function analyzeBackup(data){
 function restoreBackup(data,A,replace){
  var R={dives:0,added:0,updated:0,keptHere:0,phSaved:0,phHere:0,phFailed:0,errs:[],bad:A.bad.length};
  var incoming=data.dives.filter(function(d){return d&&typeof d==="object"}).map(function(d){d.id=String(d.id!=null&&d.id!==""?d.id:uid());return d});
- var start=Promise.resolve();
- /* Replace: clear all photos atomically first; stop (nothing else changed) if that fails. */
- if(replace)start=clearPhotos().then(function(ok){if(!ok)throw new Error("Replace stopped: the old photos could not be removed ("+LBS.lastErr()+"). Nothing was changed.");DB.dives=[];DB.settings=Object.assign(defaults().settings,data.settings||{})});
- return start.then(function(){
+ if(replace)return replaceRestore(data,A,R,incoming);
+ var before=JSON.stringify(DB);
+ return Promise.resolve().then(function(){
   var fileWins={};
   incoming.forEach(function(d){R.dives++;var i=DB.dives.findIndex(function(x){return x.id===d.id});
    if(i<0){DB.dives.push(d);R.added++;fileWins[d.id]=1}else if((d.updated||"")>(DB.dives[i].updated||"")){DB.dives[i]=d;R.updated++;fileWins[d.id]=1}else R.keptHere++});
   if(!replace&&data.settings){var s=data.settings,me=DB.settings;if(!me.name)me.name=s.name||"";if(!me.cert)me.cert=s.cert||"";if(!me.certNo)me.certNo=s.certNo||"";if(!me.priorDives)me.priorDives=s.priorDives||0;if(!me.priorHours)me.priorHours=s.priorHours||0}
   /* dives first, so a photo is never stored for a dive that is not saved */
-  return save(false).then(function(ok){if(!ok)throw new Error("The dives could not be saved on this device ("+LBS.lastErr()+")");
+  return save(false).then(function(ok){if(!ok){DB=JSON.parse(before);throw new Error("The dives could not be saved on this device ("+LBS.lastErr()+"). Nothing was changed.")}
    var ids=Object.keys(A.groups);
    return ids.reduce(function(p,id){return p.then(function(){var fromFile=A.groups[id];
     return getDivePhotos(id).catch(function(e){return {readErr:(e&&(e.name||e.message))||"read failed"}}).then(function(here){
@@ -378,12 +377,20 @@ function restoreBackup(data,A,replace){
      var same=merged.length===here.length&&merged.every(function(x,i){return x===here[i]});
      if(same)return;
      return setDivePhotos(id,merged).then(function(r){if(r.ok)R.phSaved+=fresh;else{R.phFailed+=fresh;R.errs.push("dive "+id+": "+r.err)}})})})},Promise.resolve())});
- }).then(function(){if(!replace)return;
-  /* Replace: the photo store must now hold exactly the backup's photos */
+ }).then(function(){return finishRestore(R)})}
+/* replaceAllAtomic (one transaction over "kv" + "photos") lives in the shared core: LBS.replaceAllAtomic. */
+function replaceRestore(data,A,R,incoming){
+ var nd=defaults();nd.settings=Object.assign(defaults().settings,data.settings||{});
+ incoming.forEach(function(d){R.dives++;var i=nd.dives.findIndex(function(x){return x.id===d.id});
+  if(i<0){nd.dives.push(d);R.added++}else if((d.updated||"")>(nd.dives[i].updated||""))nd.dives[i]=d});
+ return replaceAllAtomic(nd,A.groups).then(function(ok){
+  if(!ok)throw new Error("Replace stopped: the new logbook could not be saved ("+LBS.lastErr()+"). Nothing was changed: your dives and photos are as before.");
+  DB=nd;Object.keys(A.groups).forEach(function(id){R.phSaved+=A.groups[id].length});
   return allPhotos().then(function(now){var want=0,got=Object.keys(now).length;Object.keys(A.groups).forEach(function(id){want+=A.groups[id].length});
    var g=groupPhotos(now),same=got===want&&Object.keys(A.groups).every(function(id){var a=A.groups[id],b=g[id]||[];return a.length===b.length&&a.every(function(x,i){return x===b[i]})});
-   if(!same){R.phFailed+=Math.max(1,Math.abs(want-got));R.errs.push("photo store does not match the backup ("+got+" stored, "+want+" expected)")}})
- }).then(function(){if(!R.phFailed){DB.settings.lastBackup=new Date().toISOString();DB.settings.changes=0}return save(false)}).then(function(){return R})}
+   if(!same){R.phSaved=0;R.phFailed+=Math.max(1,want);R.errs.push("photo store does not match the backup ("+got+" stored, "+want+" expected)")}})
+ }).then(function(){return finishRestore(R)})}
+function finishRestore(R){if(!R.phFailed){DB.settings.lastBackup=new Date().toISOString();DB.settings.changes=0}return save(false).then(function(){return R})}
 function restoreReport(R){
  var okAll=!R.phFailed;
  return '<h2>'+(okAll?'&#10003; Backup restored':'Restore finished with problems')+'</h2><p><b>'+R.dives+' dives</b>: '+R.added+' added, '+R.updated+' updated, '+R.keptHere+' kept as they are (same or newer on this device).</p>'+

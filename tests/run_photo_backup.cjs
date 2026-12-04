@@ -195,6 +195,19 @@ const dataUrl = i => 'data:image/jpeg;base64,' + fs.readFileSync(PH(i)).toString
     await Z.evaluate(() => location.reload()); await Z.waitForTimeout(900);
     ok(JSON.stringify(await photosIn(Z)) === JSON.stringify(z0), 'P12 device photos byte-for-byte unchanged when the read fails during Merge');
     ok(!/Backup restored/.test(r12.report) && /could not be read/.test(r12.report), 'P12 failed read is reported', r12.report);
+    // P13 Replace: if the new logbook record fails to save (after the photo clear would succeed), nothing is lost
+    const c13 = await ctxOf(); const K = await openLogbook(c13);
+    await restore(K, writeJson('m-dev.json', dev));
+    const before13 = { d: await divesIn(K), p: await photosIn(K) };
+    await K.evaluate(() => { const orig = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (v, k) {
+      if (this.name === 'kv') { this.add(v, 'db'); return this.add(v, 'db'); } // async ConstraintError on the kv write
+      return orig.call(this, v, k); }; });
+    const r13 = await restore(K, ex.file, 'replace');
+    await K.evaluate(() => location.reload()); await K.waitForTimeout(900);
+    const after13 = { d: await divesIn(K), p: await photosIn(K) };
+    ok(/Restore NOT finished/.test(r13.report) && /new logbook could not be saved/.test(r13.report), 'P13 Replace reports the failed logbook save', r13.report);
+    ok(JSON.stringify(after13) === JSON.stringify(before13), 'P13 original dives and every original photo byte-for-byte intact');
+    ok((await K.$$eval('#lblist .lbdive', a => a.length)) === 1, 'P13 page shows the original logbook after reload');
   } catch (e) { ok(false, 'unexpected error', e && e.stack); }
   finally { await browser.close(); srv.kill(); }
   console.log(`\n${pass} passed, ${fail} failed`);

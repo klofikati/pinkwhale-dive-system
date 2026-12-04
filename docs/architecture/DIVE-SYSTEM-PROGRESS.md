@@ -6,6 +6,10 @@ Shared log for owner, Claude and ChatGPT. Newest first. Plan: `docs/architecture
 - **4 Dec 2026, owner:** standalone app lives on the same origin at `https://pinkwhaleclub.com/dive/` (plan §2). Own domain only after accounts + sync work.
 - Open: integration branch (recommend V53.10 + PR #19 becomes the new `development`), app display name on phone (proposal "Pinkwhale Dive").
 
+## 4 Dec 2026 (night) – merged PR #19's new commit into this branch
+PR #19 gained `8e34d2a` (Replace restore commits logbook + photos in ONE transaction). Merged into `claude/dive-stage0-1` (merge commit, no rebase). Conflict resolved by keeping PR #19's logic and moving its new storage function `replaceAllAtomic` **verbatim** into `site/shared/dive-core/logbook-store.js` (exported as `PWDCore.logbook.replaceAllAtomic`); `lastErr` reads in the new restore code go through `LBS.lastErr()`.
+- **Authoritative results (final run, branch head):** run_dive_core 30/30, run_photo_backup 39/39, run_v6 39/39, run_v53_9_branding 11/11 = 119 checks.
+
 ## 4 Dec 2026 (later) – review fix on PR #22: read errors are never shown as an empty logbook
 ChatGPT review: map and safety-copy reader dropped the core's read `error`.
 - `/divemap/`: `readLogbook()` keeps the error; the page shows "Your logbook could not be read just now… Nothing was changed" (`#dmlogerr`) and shows no partial logbook dives/photos.
