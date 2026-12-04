@@ -125,7 +125,7 @@ dialog.dmdlg::backdrop{background:rgba(4,6,38,.75)}
 .chips span{display:inline-block;background:#eef1fb;border-radius:999px;padding:.15rem .3rem .15rem .7rem;margin:.15rem .25rem .15rem 0;font-size:.85rem}
 .chips button{border:0;background:none;cursor:pointer;font-size:1rem;color:#c62828}
 @media(max-width:480px){.dmg2{grid-template-columns:1fr}}
-</style><link rel="stylesheet" href="/apps.css?v=1">
+</style><link rel="stylesheet" href="/apps.css?v=1"><script src="/shared/dive-core/logbook-store.js?v=1"></script>
 
 <script>
 (function(){
@@ -162,18 +162,9 @@ function all(store){return new Promise(function(res){
 var ST={app:"pinkwhale-map",v:1,visits:{},custom:[],centers:[],rates:{},changes:0,lastBackup:null};
 function saveST(){ST.changes=(ST.changes||0)+1;return put("kv","st",ST)}
 
-/* read-only look at the dive logbook (same schema as logbook page) */
-function readLogbook(){return new Promise(function(res){
- try{var r=indexedDB.open("pinkwhale-logbook",1);
-  r.onupgradeneeded=function(){var d=r.result;d.createObjectStore("kv");d.createObjectStore("photos")};
-  r.onerror=function(){res({dives:[],photos:{}})};r.onblocked=function(){res({dives:[],photos:{}})};
-  r.onsuccess=function(){var db=r.result,out={dives:[],photos:{}};
-   try{var t=db.transaction(["kv","photos"]);var g=t.objectStore("kv").get("db");
-    g.onsuccess=function(){var v=g.result;if(v&&v.dives)out.dives=v.dives};
-    var c=t.objectStore("photos").openCursor();c.onsuccess=function(){var k=c.result;if(k){out.photos[k.key]=k.value;k.continue()}};
-    t.oncomplete=function(){db.close();res(out)};t.onerror=function(){db.close();res(out)}
-   }catch(e){db.close();res(out)}}
- }catch(e){res({dives:[],photos:{}})}})}
+/* read-only look at the dive logbook, through the shared dive core (/shared/dive-core/logbook-store.js).
+   Never creates the logbook database. LOG.photos keeps the raw store keys: photos[id] = cover, photos["id|n"] = more photos. */
+function readLogbook(){return window.PWDCore.logbook.readExisting().then(function(r){return {dives:r.dives,photos:r.photos}},function(){return {dives:[],photos:{}}})}
 
 /* ---------- data ---------- */
 var SITES=[],BYID={},LOG={dives:[],photos:{}},ALBUM={};
@@ -328,7 +319,7 @@ function select(id,fromMap){
 }
 function photosFor(p){
  var out=[];Object.keys(ALBUM).forEach(function(k){var a=ALBUM[k];if(a.site===p.id)out.push({src:"album",id:k,th:a.th,cap:a.cap,tags:a.tags})});
- p.logs.forEach(function(d){if(LOG.photos[d.id])out.push({src:"log",id:d.id,th:LOG.photos[d.id],cap:"Dive #"+d.n+" "+(d.date||""),tags:[]})});
+ p.logs.forEach(function(d){var K=window.PWDCore.logbook,id=String(d.id);Object.keys(LOG.photos).filter(function(k){return K.diveOf(k)===id}).sort(function(a,b){return K.photoIdx(a)-K.photoIdx(b)}).forEach(function(k,n){out.push({src:"log",id:k,th:LOG.photos[k],cap:"Dive #"+d.n+" "+(d.date||"")+(n?" ("+(n+1)+")":""),tags:[]})})});
  return out}
 function stars(n){n=Math.round(n||0);var o="";for(var i=1;i<=5;i++)o+=i<=n?"★":"<i>★</i>";return '<span class="stars" aria-label="'+n+' of 5 stars">'+o+'</span>'}
 function centersAt(id){return ST.centers.filter(function(c){return c.site===id})}

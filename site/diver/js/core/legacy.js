@@ -55,8 +55,21 @@ async function readDatabase(def) {
   return { exists: true, version, storeNames, data };
 }
 
-/* Logbook: kv["db"] = {app, v, settings, dives[]}, photos[diveId] = JPEG data URL */
+/* Logbook: read through the shared dive core (/shared/dive-core/logbook-store.js), the one reader of
+   "pinkwhale-logbook". kv["db"] = {app, v, settings, dives[]}, photos[diveId] = cover, photos["diveId|n"] = more photos.
+   Falls back to the generic reader below only if the core script did not load. */
 export async function readLogbook() {
+  const core = typeof window !== 'undefined' && window.PWDCore && window.PWDCore.logbook;
+  if (core) {
+    const r = await core.readExisting();
+    return {
+      exists: r.exists, version: r.version, error: r.error,
+      settings: (r.raw && r.raw.settings) || null,
+      dives: r.raw && Array.isArray(r.raw.dives) ? r.raw.dives : [], photos: r.photos,
+      raw: r.raw,
+      counts: { dives: r.raw && Array.isArray(r.raw.dives) ? r.raw.dives.length : 0, photos: r.counts.photos }
+    };
+  }
   const r = await readDatabase(LOGBOOK);
   const db = (r.data.kv && r.data.kv.db) || null;
   const photos = r.data.photos || {};
