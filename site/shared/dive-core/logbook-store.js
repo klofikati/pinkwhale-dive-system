@@ -1,5 +1,6 @@
 /* Pinkwhale Dive System – shared dive data core: the logbook store.
-   The ONLY code that opens the IndexedDB database "pinkwhale-logbook" (version 1, stores "kv" and "photos").
+   The main code that opens the IndexedDB database "pinkwhale-logbook" (the only other reader is the read-only,
+   error-propagating fallback in /diver/js/core/legacy.js, used only if this script failed to load) (version 1, stores "kv" and "photos").
    Used by /logbook/ (read/write), /divemap/ and /diver/ (read-only), and later the /dive/ app.
    Never rename the database, never change its version, never change the record shapes:
    every diver's existing logbook lives in it.
@@ -70,6 +71,7 @@ function setDivePhotos(id,arr){id=String(id);arr=(arr||[]).filter(isPhoto);retur
   return getDivePhotos(id).then(function(back){var same=back.length===arr.length&&back.every(function(p,i){return p===arr[i]});return same?{ok:true}:{ok:false,err:"read-back check failed"}},function(e){return {ok:false,err:"read-back failed: "+((e&&(e.name||e.message))||e)}})})}
 
 /* ---------- read-only access for other screens (map, diver profile, safety copy) ----------
+   Contract: a failed read returns error != null. Consumers must show "could not read", never an empty logbook.
    Never creates the database: if it does not exist yet the open is cancelled, so no empty
    database without stores can appear. Closes the connection straight after reading. */
 function readExisting(){return new Promise(function(res){

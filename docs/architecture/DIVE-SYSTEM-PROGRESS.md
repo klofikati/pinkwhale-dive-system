@@ -11,7 +11,9 @@ ChatGPT review: map and safety-copy reader dropped the core's read `error`.
 - `/divemap/`: `readLogbook()` keeps the error; the page shows "Your logbook could not be read just now… Nothing was changed" (`#dmlogerr`) and shows no partial logbook dives/photos.
 - `/diver/js/core/legacy.js`: `readLogbook()` **rejects** on a read error (core path and fallback path), so no partial `raw` is ever saved as a safety copy. The safety card then shows "Could not check this device"; "Make a safety copy" reports failure.
 - New test C5 in `run_dive_core.cjs` aborts the readonly photo transaction (test-only `?pwdAbort=1` injection in the test script, nothing in the site) and checks core, map, safety reader and diver profile; plus a control run without the abort.
-- Results: run_dive_core 27/27, run_photo_backup 36/36, run_v6 39/39, run_v53_9_branding 11/11.
+- Follow-up (ChatGPT review 2): fallback reader in `legacy.js` now tested too (healthy read + aborted read), plus a check that the logbook DB stays version 1. Core header no longer claims to be the literal only opener; read-error contract written in the core.
+- **Authoritative results (final run, head of this branch):** run_dive_core 30/30, run_photo_backup 36/36, run_v6 39/39, run_v53_9_branding 11/11 = 116 checks.
+- Merge order (agreed in review): PR #19 first, then this PR; or retarget the stack once the owner picks the integration branch. Never merge this PR on its own.
 
 ## 4 Dec 2026 – Stage 0 + Stage 1a (branch `claude/dive-stage0-1`, stacked on PR #19)
 Baseline: `claude/project-thread-ahj8u4` @ `5c89569` (V53.10 + PR #19 photo fix).
@@ -30,7 +32,7 @@ Baseline: `claude/project-thread-ahj8u4` @ `5c89569` (V53.10 + PR #19 photo fix)
 **Tests (all run locally, headless Chromium)**
 | Suite | Result |
 |---|---|
-| `tests/run_dive_core.cjs` (new) | 19 / 19 (27 / 27 after review fix) |
+| `tests/run_dive_core.cjs` (new) | see final results above (30 / 30) |
 | `tests/run_photo_backup.cjs` | 36 / 36 |
 | `tests/run_v6.cjs` | 39 / 39 (was 4 pass, then crash) |
 | `tests/run_v53_9_branding.cjs` | 11 / 11 (was crash) |

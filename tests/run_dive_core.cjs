@@ -111,9 +111,18 @@ const closeDialogs = p => p.evaluate(() => document.querySelectorAll('dialog[ope
       await d.goto(BASE + '/diver/?pwdAbort=1'); await d.waitForTimeout(1800);
       const legacy = await d.evaluate(() => import('/diver/js/core/legacy.js').then(mod => mod.readLogbook()).then(x => ({ resolved: true, dives: x.dives.length, raw: !!x.raw }), e => ({ rejected: String(e) })));
       ok(!!legacy.rejected && /Logbook read failed/.test(legacy.rejected), 'C5 safety-copy reader rejects instead of returning a partial snapshot', JSON.stringify(legacy));
+      const fbAbort = await d.evaluate(() => { const keep = window.PWDCore; window.PWDCore = undefined;
+        return import('/diver/js/core/legacy.js').then(mod => mod.readLogbook()).then(x => ({ resolved: true, dives: x.dives.length }), e => ({ rejected: String(e) })).finally(() => { window.PWDCore = keep; }); });
+      ok(!!fbAbort.rejected && /Logbook read failed/.test(fbAbort.rejected), 'C5 fallback reader (core not loaded) also rejects on an aborted read', JSON.stringify(fbAbort));
       ok((await d.textContent('#safetyCard')).includes('Could not check this device'), 'C5 safety card says it could not check (no partial copy offered)');
       ok((await d.textContent('#logbookConnectionText')).includes('Could not safely read'), 'C5 diver profile shows read-failed state');
-      await d.close(); await c.close(); }
+      await d.close();
+      const f = await c.newPage(); await f.goto(BASE + '/diver/'); await f.waitForTimeout(1200);
+      const fbOk = await f.evaluate(() => { const keep = window.PWDCore; window.PWDCore = undefined;
+        return import('/diver/js/core/legacy.js').then(mod => mod.readLogbook()).then(x => ({ dives: x.dives.length, photos: x.counts.photos, raw: !!x.raw, error: x.error }), e => ({ rejected: String(e) })).finally(() => { window.PWDCore = keep; }); });
+      ok(fbOk.dives === 1 && fbOk.photos === 2 && fbOk.raw && !fbOk.error, 'C5 fallback reader (core not loaded) reads a healthy logbook read-only', JSON.stringify(fbOk));
+      ok(await f.evaluate(async () => (await indexedDB.databases()).some(x => x.name === 'pinkwhale-logbook' && x.version === 1)), 'C5 logbook database still version 1 after both readers');
+      await f.close(); await c.close(); }
 
     // C4 root service worker deletes only its own old versions, never other caches on the origin
     { const c = await browser.newContext({ serviceWorkers: 'allow' }); const p = await c.newPage();
