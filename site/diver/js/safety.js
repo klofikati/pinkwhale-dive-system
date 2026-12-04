@@ -60,7 +60,7 @@ async function render() {
       const s = await getSnapshot(b.dataset.dl);
       if (!s) return;
       const day = (s.at || '').slice(0, 10);
-      if (s.logbook) await saveJson({ format: 'pinkwhale-logbook', version: 1, exported: s.at, settings: (s.logbook.db && s.logbook.db.settings) || {}, dives: (s.logbook.db && s.logbook.db.dives) || [], photos: s.logbook.photos || {} }, `pinkwhale-logbook-copy-${day}.json`, 'Logbook safety copy');
+      if (s.logbook) await saveJson({ format: 'pinkwhale-logbook', version: 1, source: 'diver-safety-copy', exported: s.at, settings: (s.logbook.db && s.logbook.db.settings) || {}, dives: (s.logbook.db && s.logbook.db.dives) || [], photos: s.logbook.photos || {} }, `pinkwhale-logbook-SAFETY-COPY-from-${day}.json`, 'Logbook safety copy');
       if (s.map) setTimeout(() => saveJson({ format: 'pinkwhale-map', version: 1, exported: s.at, state: s.map.st || {}, album: s.map.album || {}, full: s.map.full || {} }, `pinkwhale-map-copy-${day}.json`, 'Map safety copy'), 800);
     };
   });
