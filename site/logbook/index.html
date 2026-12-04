@@ -89,7 +89,16 @@ function kvGet(store,key){return new Promise(function(res){
  var t=idb.transaction(store).objectStore(store).get(key);t.onsuccess=function(){res(t.result)};t.onerror=function(){res(undefined)}})}
 /* kvPut/kvDel resolve true when the write is committed and false when it failed or was aborted (e.g. storage full).
    Before the photo-backup fix they always resolved, so failed photo writes were invisible. */
-function txDone(tx,res){var d=false;tx.oncomplete=function(){if(!d){d=true;res(true)}};tx.onerror=function(e){if(e&&e.preventDefault)e.preventDefault()};tx.onabort=function(){if(!d){d=true;lastErr=(tx.error&&(tx.error.name||tx.error.message))||"aborted";res(false)}}}
+/* Any request error is recorded and NOT prevented, so the transaction aborts and the write resolves false.
+   (Review fix: an earlier version called preventDefault(), which let a failed request still "complete".) */
+function txDone(tx,res){var d=false,failed=false;
+ tx.onerror=function(e){failed=true;var er=e&&e.target&&e.target.error;if(er)lastErr=er.name||er.message||String(er)};
+ tx.oncomplete=function(){if(!d){d=true;res(!failed)}};
+ tx.onabort=function(){if(!d){d=true;if(!failed||!lastErr)lastErr=(tx.error&&(tx.error.name||tx.error.message))||"aborted";res(false)}}}
+/* Remove every photo in one transaction (Replace restore, erase). */
+function clearPhotos(){return new Promise(function(res){
+ if(useMem){mem.photos={};res(true);return}
+ try{var tx=idb.transaction("photos","readwrite");txDone(tx,res);tx.objectStore("photos").clear()}catch(e){lastErr=e.name||String(e);res(false)}})}
 var lastErr="";
 function kvPut(store,key,val){return new Promise(function(res){
  if(useMem){if(store==="kv")mem.db=val;else mem.photos[key]=val;res(true);return}
@@ -403,7 +412,8 @@ function restoreBackup(data,A,replace){
  var R={dives:0,added:0,updated:0,keptHere:0,phSaved:0,phHere:0,phFailed:0,errs:[],bad:A.bad.length};
  var incoming=data.dives.filter(function(d){return d&&typeof d==="object"}).map(function(d){d.id=String(d.id!=null&&d.id!==""?d.id:uid());return d});
  var start=Promise.resolve();
- if(replace)start=allPhotos().then(function(old){return Object.keys(old).reduce(function(p,k){return p.then(function(){return kvDel("photos",k)})},Promise.resolve())}).then(function(){DB.dives=[];DB.settings=Object.assign(defaults().settings,data.settings||{})});
+ /* Replace: clear all photos atomically first; stop (nothing else changed) if that fails. */
+ if(replace)start=clearPhotos().then(function(ok){if(!ok)throw new Error("Replace stopped: the old photos could not be removed ("+lastErr+"). Nothing was changed.");DB.dives=[];DB.settings=Object.assign(defaults().settings,data.settings||{})});
  return start.then(function(){
   var fileWins={};
   incoming.forEach(function(d){R.dives++;var i=DB.dives.findIndex(function(x){return x.id===d.id});
@@ -420,6 +430,11 @@ function restoreBackup(data,A,replace){
      var same=merged.length===here.length&&merged.every(function(x,i){return x===here[i]});
      if(same)return;
      return setDivePhotos(id,merged).then(function(r){if(r.ok)R.phSaved+=fresh;else{R.phFailed+=fresh;R.errs.push("dive "+id+": "+r.err)}})})})},Promise.resolve())});
+ }).then(function(){if(!replace)return;
+  /* Replace: the photo store must now hold exactly the backup's photos */
+  return allPhotos().then(function(now){var want=0,got=Object.keys(now).length;Object.keys(A.groups).forEach(function(id){want+=A.groups[id].length});
+   var g=groupPhotos(now),same=got===want&&Object.keys(A.groups).every(function(id){var a=A.groups[id],b=g[id]||[];return a.length===b.length&&a.every(function(x,i){return x===b[i]})});
+   if(!same){R.phFailed+=Math.max(1,Math.abs(want-got));R.errs.push("photo store does not match the backup ("+got+" stored, "+want+" expected)")}})
  }).then(function(){if(!R.phFailed){DB.settings.lastBackup=new Date().toISOString();DB.settings.changes=0}return save(false)}).then(function(){return R})}
 function restoreReport(R){
  var okAll=!R.phFailed;
@@ -441,7 +456,7 @@ $("lbfile").onchange=function(){
   function apply(replace){
    $("lbimpform").innerHTML='<h2>Restoring…</h2><p>Saving and checking every dive and photo. Keep this page open.</p>';
    restoreBackup(data,A,replace).then(function(R){renderAll();$("lbimpform").innerHTML=restoreReport(R)+'<div class="lbfoot"><button class="lbb grey" type="button" id="lbimpok">OK</button></div>';$("lbimpok").onclick=function(){$("lbimpdlg").close()}})
-   .catch(function(e){renderAll();$("lbimpform").innerHTML='<h2>Restore NOT finished</h2><p class="lbwarn">'+esc(e&&(e.name||e.message)||e)+'</p><p>Your backup file is unchanged. Free some storage space and try again.</p><div class="lbfoot"><button class="lbb grey" type="button" id="lbimpok">OK</button></div>';$("lbimpok").onclick=function(){$("lbimpdlg").close()}});
+   .catch(function(e){renderAll();$("lbimpform").innerHTML='<h2>Restore NOT finished</h2><p class="lbwarn">'+esc(e&&(e.message||e.name)||e)+'</p><p>Your backup file is unchanged. Free some storage space and try again.</p><div class="lbfoot"><button class="lbb grey" type="button" id="lbimpok">OK</button></div>';$("lbimpok").onclick=function(){$("lbimpdlg").close()}});
   }
   $("lbmerge").onclick=function(){apply(false)};
   $("lbrepl").onclick=function(){if(confirm("Replace everything on this device with the backup?"))apply(true)};
@@ -472,7 +487,7 @@ $("lbset").onclick=function(){
  var f=$("lbsetform");$("lbsetc").onclick=function(){$("lbsetdlg").close()};
  $("lbsetsave").onclick=function(){["name","cert","certNo"].forEach(function(k){s[k]=f.elements[k].value});s.priorDives=parseInt(f.elements.priorDives.value,10)||0;s.priorHours=num(f.elements.priorHours.value)||0;
   s.units={depth:f.elements.depth.value,press:f.elements.press.value,temp:f.elements.temp.value,weight:f.elements.weight.value};save(false).then(function(){$("lbsetdlg").close();renderAll()})};
- $("lbwipe").onclick=function(){if(confirm("Erase ALL dives, photos and settings from this device? Make a backup first!")&&confirm("Really erase everything?")){allPhotos().catch(function(){return {}}).then(function(p){return Promise.all(Object.keys(p).map(function(k){return kvDel("photos",k)}))}).then(function(){DB=defaults();return save(false)}).then(function(){$("lbsetdlg").close();renderAll()})}};
+ $("lbwipe").onclick=function(){if(confirm("Erase ALL dives, photos and settings from this device? Make a backup first!")&&confirm("Really erase everything?")){clearPhotos().then(function(ok){if(!ok)throw new Error(lastErr)}).then(function(){DB=defaults();return save(false)}).then(function(){$("lbsetdlg").close();renderAll()}).catch(function(e){alert("Erase stopped: the photos could not be removed ("+(e&&e.message)+"). Nothing was erased.")})}};
  $("lbsetdlg").showModal();
 };
 

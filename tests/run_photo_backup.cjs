@@ -166,6 +166,23 @@ const dataUrl = i => 'data:image/jpeg;base64,' + fs.readFileSync(PH(i)).toString
     const r9 = await restore(M, ex.file, 'replace');
     const p9 = await photosIn(M);
     ok((await divesIn(M)).length === 4 && Object.keys(p9).length === 6 && !p9.mergeX && Object.keys(lapPh).every(k => p9[k] === lapPh[k]), 'P9 Replace leaves exactly the backup\'s dives and photos', r9.report);
+    // P10 a real asynchronous IndexedDB request error (ConstraintError event) is reported as a failure
+    const c10 = await ctxOf(); const E = await openLogbook(c10);
+    await E.evaluate(() => { const orig = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (v, k) {
+      if (this.name !== 'photos') return orig.call(this, v, k);
+      this.add(v, k); return this.add(v, k); }; }); // 2nd add fires a ConstraintError request error event
+    const r10 = await restore(E, ex.file);
+    ok(!/Backup restored/.test(r10.report) && /could NOT be saved/.test(r10.report) && /ConstraintError/.test(r10.report), 'P10 async IndexedDB request error is reported, not shown as success', r10.report);
+
+    // P11 Replace stops visibly when the old photos cannot be removed, and changes nothing
+    const c11 = await ctxOf(); const Q = await openLogbook(c11);
+    await restore(Q, writeJson('m-dev.json', dev));
+    const before11 = { d: await divesIn(Q), p: await photosIn(Q) };
+    await Q.evaluate(() => { IDBObjectStore.prototype.clear = function () { this.add('x', 'clash'); return this.add('x', 'clash'); }; });
+    const r11 = await restore(Q, ex.file, 'replace');
+    const after11 = { d: await divesIn(Q), p: await photosIn(Q) };
+    ok(/Restore NOT finished/.test(r11.report) && /Replace stopped/.test(r11.report), 'P11 Replace reports that old photos could not be removed', r11.report);
+    ok(JSON.stringify(after11) === JSON.stringify(before11), 'P11 nothing on the device was changed');
   } catch (e) { ok(false, 'unexpected error', e && e.stack); }
   finally { await browser.close(); srv.kill(); }
   console.log(`\n${pass} passed, ${fail} failed`);
