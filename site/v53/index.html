@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#040626">
+<meta name="robots" content="noindex,nofollow">
+<title>Pinkwhale V53 · Phone Preview</title>
+<meta name="description" content="Pinkwhale diver app, dive logbook and dive map preview.">
+<link rel="manifest" href="/v53.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#040626;--panel:#0c1640;--line:#26407a;--pink:#f21d81;--text:#f4f8fb;--muted:#b8c8d3}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#040626,#11468C 70%,#040626);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{width:min(720px,100%);margin:auto;padding:28px 18px 48px}.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:.2px}.whale{font-size:30px}.tag{display:inline-block;margin-top:26px;padding:5px 10px;border:1px solid #F21D81;border-radius:999px;color:#ff8cbe;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+h1{font-family:'Permanent Marker',cursive;font-weight:400;font-size:clamp(30px,8vw,46px);line-height:1.15;margin:14px 0 10px}h1 span,.brand b{color:var(--pink)}p{color:var(--muted);margin:0 0 18px}.grid{display:grid;gap:12px;margin:26px 0}.item{display:flex;align-items:center;gap:14px;padding:17px;background:rgba(12,22,64,.92);border:1px solid var(--line);border-radius:18px;color:inherit;text-decoration:none}.item:active{transform:scale(.99)}.emoji{font-size:30px;width:42px;text-align:center}.item b{display:block;font-size:17px}.item small{color:var(--muted)}.arrow{margin-left:auto;color:#ff8cbe;font-size:22px}
+.notice{padding:15px 16px;border:1px solid #8a6431;background:#382c1b;border-radius:14px;color:#ffe1a6;font-size:13px;margin:24px 0}.notice b{display:block;margin-bottom:5px;color:#fff0c8}
+footer{color:#8fa5b4;font-size:12px;text-align:center;margin-top:34px}
+</style>
+</head>
+<body>
+<main>
+<div class="brand"><span class="whale">🐋</span><span style="font-family:'Permanent Marker',cursive;font-weight:400;font-size:20px">Pink<b>whale</b> Club</span></div>
+<span class="tag">V53.10 · Phone preview</span>
+<h1>Your diving life,<br><span>in one place.</span></h1>
+<p>Have a look at the current diver app, logbook and world dive map. This is a development preview so you can explore the work on your phone while the platform keeps evolving.</p>
+<div class="grid">
+<a class="item" href="/diver/"><span class="emoji">🤿</span><span><b>Diver profile</b><small>Personal profile, certifications, equipment, health settings and role demos</small></span><span class="arrow">›</span></a>
+<a class="item" href="/logbook/"><span class="emoji">📓</span><span><b>Dive logbook</b><small>Record dives, gas, conditions, buddies and your dive history</small></span><span class="arrow">›</span></a>
+<a class="item" href="/divemap/"><span class="emoji">🌍</span><span><b>Dive map</b><small>Explore dive sites, record visits and keep your underwater photos</small></span><span class="arrow">›</span></a>
+</div>
+<div class="notice"><b>Preview — please use test information only.</b>This build is not connected to a live account or cloud database. Profile, logbook and map data are stored locally in this browser on this device. Back up anything you enter. Do not enter real medical details, identity documents, payment details or other sensitive information. The centre-management screens are still prototypes and will be separated into the independent Pinkwhale Dive System product.</div>
+<p>On Android, open this page in Chrome and use the browser menu to add it to your home screen for quick access. It is a web app preview, not a Play Store APK.</p>
+<footer>Pinkwhale Club · V53 development preview · Not a production release</footer>
+</main>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}</script>
+</body>
+</html>

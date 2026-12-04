@@ -1,0 +1,10 @@
+PINKWHALE V53.10 PREVIEW
+========================
+V53.10 = V53.6 (full V53 diver app: role screen, profile photo, cert photos/OCR, kit, experience, logbook look, dive centre demo, light/dark)
+plus the V53.9 personal branding, ported onto it:
+- Diver profile > "Look & branding" tab: light/dark/follow phone (same site-wide setting as every page),
+  optional own display name, logo and two colours for the app header and buttons.
+- Saved on the device only (localStorage pwc_diver_brand_v1). Never changes a dive centre's branding.
+- V53.9's separate dark mode and polish stylesheet were NOT copied: V53.6 already has a site-wide dark mode,
+  and the V53.9 build was based on the older V6 code.
+No database renamed or version-bumped. Not for production; preview only.

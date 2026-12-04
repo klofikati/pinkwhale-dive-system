@@ -1,60 +1,59 @@
-/* Pinkwhale V53.9 — optional local app identity and appearance settings.
-   Personal settings stay on this device. They do not change a dive centre's identity. */
+/* Pinkwhale V53.10: personal look settings on the diver profile (ported from V53.9).
+   Light/dark uses the site-wide setting (localStorage pwc-theme: auto/light/dark), same as every page.
+   Name, logo and colours stay on this device and never change a dive centre's branding. */
 (()=>{'use strict';
 const KEY='pwc_diver_brand_v1';
-const defaults={mode:'system',custom:false,name:'Pinkwhale Club',accent:'#D9073F',accent2:'#F21D81',logo:''};
-const read=()=>{try{return {...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return {...defaults}}};
-let settings=read();
-const $=(s,r=document)=>r.querySelector(s);
+const D={custom:false,name:'',accent:'#F21D81',accent2:'#11468C',logo:''};
+const read=()=>{try{return {...D,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return {...D}}};
+let s=read();
+const $=(q,r=document)=>r.querySelector(q);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const okLogo=v=>/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v||'');
+function getTheme(){try{return localStorage.getItem('pwc-theme')||'auto'}catch(e){return 'auto'}}
+function setTheme(v){try{localStorage.setItem('pwc-theme',v)}catch(e){}
+ const dark=v==='dark'||(v==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+ if(dark)document.documentElement.setAttribute('data-theme','dark');else document.documentElement.removeAttribute('data-theme');}
 function apply(){
- const root=document.documentElement;
- const dark=settings.mode==='dark'||(settings.mode==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
- if(dark)root.setAttribute('data-pw-mode','dark');else root.removeAttribute('data-pw-mode');
- if(settings.custom){
-  root.style.setProperty('--pw-accent',settings.accent||defaults.accent);
-  root.style.setProperty('--pw-accent-2',settings.accent2||defaults.accent2);
- }else{
-  root.style.setProperty('--pw-accent',defaults.accent);
-  root.style.setProperty('--pw-accent-2',defaults.accent2);
- }
- const title=$('.brand span:not(.whale)');
- if(title)title.innerHTML=settings.custom&&settings.name?escapeHtml(settings.name)+'<small>DIVER SPACE</small>':'Pinkwhale <b>Club</b><small>DIVER SPACE</small>';
- const mark=$('.brand .whale');
- if(mark){
-  if(settings.custom&&settings.logo){mark.innerHTML='<img alt="" src="'+settings.logo+'" style="width:34px;height:34px;object-fit:contain">';}
-  else mark.textContent='🐋';
- }
+ const r=document.documentElement.style;
+ if(s.custom){r.setProperty('--pink',s.accent);r.setProperty('--accent',s.accent);r.setProperty('--pwb-2',s.accent2);document.documentElement.classList.add('pwb-on');}
+ else{['--pink','--accent','--pwb-2'].forEach(p=>r.removeProperty(p));document.documentElement.classList.remove('pwb-on');}
+ const t=$('.topbar .brand span:not(.whale)'),m=$('.topbar .brand .whale');
+ if(t)t.innerHTML=s.custom&&s.name?esc(s.name)+'<small>DIVER SPACE</small>':'Pinkwhale <b>Club</b><small>DIVER SPACE</small>';
+ if(m){if(s.custom&&okLogo(s.logo))m.innerHTML='<img alt="" src="'+s.logo+'" class="pwb-logo">';else m.textContent='🐋';}
 }
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(settings));apply();const st=$('#pwBrandStatus');if(st)st.textContent='Your appearance is saved on this device.';}catch(e){const st=$('#pwBrandStatus');if(st)st.textContent='Could not save. Your browser storage may be full.';}}
 function mount(){
  const nav=$('.tabs'),content=$('.content');if(!nav||!content||$('#pwBrandTab'))return;
- const tab=document.createElement('button');tab.type='button';tab.className='tab';tab.id='pwBrandTab';tab.dataset.tab='appearance';tab.innerHTML='<span aria-hidden="true">✦</span> Appearance & branding';nav.appendChild(tab);
- const panel=document.createElement('div');panel.className='panel pw-brand-panel';panel.id='panel-appearance';
- panel.innerHTML='<div class="panel-head"><div><p class="eyebrow">MAKE IT YOURS</p><h2>Appearance & branding</h2><p class="muted">Keep Pinkwhale as it is, or give your personal app its own look.</p></div></div>'+
- '<div class="brand-preview"><div class="preview-mark" id="pwPreviewMark">🐋</div><div><b id="pwPreviewName">Pinkwhale Club</b><div class="muted">Your personal app identity</div></div></div>'+
- '<div class="field"><label for="pwMode">App appearance</label><select id="pwMode"><option value="system">Follow device setting</option><option value="light">Light mode</option><option value="dark">Dark mode</option></select></div>'+
- '<div class="field"><label><input id="pwCustom" type="checkbox"> Customise my personal app branding</label><p class="hint">Optional. Your personal choices never change the branding of a dive centre or another person.</p></div>'+
- '<div id="pwCustomFields" hidden><div class="field"><label for="pwName">Display name</label><input id="pwName" type="text" maxlength="48" placeholder="Your name or personal brand"></div>'+
- '<div class="field"><label for="pwAccent">Primary brand colour</label><input id="pwAccent" type="color"></div>'+
- '<div class="field"><label for="pwAccent2">Secondary brand colour</label><input id="pwAccent2" type="color"></div>'+
- '<div class="field"><label>Personal logo</label><label class="logo-upload">Choose logo <input id="pwLogo" type="file" accept="image/png,image/jpeg,image/webp"></label><p class="hint">Use a square PNG, JPG or WebP image, ideally under 400 KB. The logo is stored locally on this device.</p></div></div>'+
- '<div class="button-row"><button class="primary" id="pwSave" type="button">Save my appearance</button><button class="secondary" id="pwDefaults" type="button">Restore Pinkwhale defaults</button></div><p class="status" id="pwBrandStatus" role="status" aria-live="polite"></p>'+
- '<div class="notice"><b>Offline-friendly:</b> these preferences are saved on this device and work without an internet connection. They are not yet synced between devices.</div>';
- content.appendChild(panel);
- function show(){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===tab));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x===panel));}
+ const tab=document.createElement('button');tab.type='button';tab.className='tab';tab.id='pwBrandTab';tab.dataset.tab='appearance';
+ tab.innerHTML='<span>✦</span> Look & branding';nav.appendChild(tab);
+ const p=document.createElement('div');p.className='panel pwb';p.id='panel-appearance';
+ p.innerHTML='<div class="panel-head"><div><p class="eyebrow">MAKE IT YOURS</p><h2>Look & branding</h2><p class="muted">Pick light or dark, or give your own app a name, logo and colours.</p></div></div>'+
+ '<div class="pwb-preview"><div class="pwb-mark" id="pwbMark">🐋</div><div><b id="pwbName">Pinkwhale Club</b><div class="muted">How your app header looks</div></div></div>'+
+ '<div class="form-grid"><label class="wide">Light or dark<select id="pwbMode"><option value="auto">Follow my phone</option><option value="light">Light</option><option value="dark">Dark</option></select></label>'+
+ '<label class="wide pwb-check"><input id="pwbCustom" type="checkbox"> Use my own name, logo and colours</label></div>'+
+ '<div id="pwbFields" class="form-grid" hidden>'+
+ '<label class="wide">Display name<input id="pwbNameIn" type="text" maxlength="40" placeholder="Your name or brand"></label>'+
+ '<label>Main colour<input id="pwbA" type="color"></label><label>Second colour<input id="pwbB" type="color"></label>'+
+ '<label class="wide">Logo <small>(square PNG, JPG or WebP, under 400 KB)</small><input id="pwbLogo" type="file" accept="image/png,image/jpeg,image/webp"></label></div>'+
+ '<div class="button-row"><button class="primary" id="pwbSave" type="button">Save my look</button><button class="secondary" id="pwbReset" type="button">Back to Pinkwhale</button></div>'+
+ '<p class="save-status" id="pwbStatus" role="status" aria-live="polite"></p>'+
+ '<p class="hint">Saved on this phone only and works offline. It does not change any dive centre\'s branding and is not synced between devices yet.</p>';
+ content.appendChild(p);
+ const show=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===tab));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x===p));};
  tab.addEventListener('click',show);
- document.querySelectorAll('.tab').forEach(x=>{if(x!==tab)x.addEventListener('click',()=>{if(x.dataset.tab!=='appearance'){tab.classList.remove('active');panel.classList.remove('active');}})});
- const mode=$('#pwMode'),custom=$('#pwCustom'),fields=$('#pwCustomFields'),name=$('#pwName'),a=$('#pwAccent'),b=$('#pwAccent2');
- mode.value=settings.mode;custom.checked=!!settings.custom;fields.hidden=!custom.checked;name.value=settings.name;a.value=settings.accent;b.value=settings.accent2;
- const preview=()=>{const p=$('#pwPreviewName'),m=$('#pwPreviewMark');p.textContent=settings.custom&&name.value.trim()?name.value.trim():'Pinkwhale Club';m.innerHTML=settings.custom&&settings.logo?'<img alt="" src="'+settings.logo+'">':'🐋';};
- custom.addEventListener('change',()=>{fields.hidden=!custom.checked;});
- $('#pwLogo').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>400*1024){$('#pwBrandStatus').textContent='Please choose a PNG, JPG or WebP logo smaller than 400 KB.';e.target.value='';return;}const reader=new FileReader();reader.onload=()=>{settings.logo=String(reader.result||'');preview();};reader.readAsDataURL(f);});
- $('#pwSave').addEventListener('click',()=>{settings.mode=mode.value;settings.custom=custom.checked;settings.name=name.value.trim()||'Pinkwhale Club';settings.accent=a.value;settings.accent2=b.value;persist();preview();});
- $('#pwDefaults').addEventListener('click',()=>{settings={...defaults};mode.value='system';custom.checked=false;fields.hidden=true;name.value=defaults.name;a.value=defaults.accent;b.value=defaults.accent2;persist();preview();});
- preview();
+ const mode=$('#pwbMode'),cu=$('#pwbCustom'),f=$('#pwbFields'),nm=$('#pwbNameIn'),a=$('#pwbA'),b=$('#pwbB');
+ let logo=s.logo;
+ const fill=()=>{mode.value=getTheme();cu.checked=!!s.custom;f.hidden=!cu.checked;nm.value=s.name;a.value=s.accent;b.value=s.accent2;logo=s.logo;prev();};
+ const prev=()=>{$('#pwbName').textContent=cu.checked&&nm.value.trim()?nm.value.trim():'Pinkwhale Club';const m=$('#pwbMark');if(cu.checked&&okLogo(logo))m.innerHTML='<img alt="" src="'+logo+'">';else m.textContent='🐋';m.style.background=cu.checked?a.value:'';};
+ mode.addEventListener('change',()=>setTheme(mode.value));
+ cu.addEventListener('change',()=>{f.hidden=!cu.checked;prev();});nm.addEventListener('input',prev);a.addEventListener('input',prev);
+ $('#pwbLogo').addEventListener('change',e=>{const fl=e.target.files&&e.target.files[0];if(!fl)return;
+  if(!/^image\/(png|jpeg|webp)$/.test(fl.type)||fl.size>400*1024){$('#pwbStatus').textContent='Please pick a PNG, JPG or WebP under 400 KB.';e.target.value='';return;}
+  const rd=new FileReader();rd.onload=()=>{logo=String(rd.result||'');prev();};rd.readAsDataURL(fl);});
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s));$('#pwbStatus').textContent='Saved on this device.';}catch(e){$('#pwbStatus').textContent='Could not save. Phone storage may be full.';}apply();};
+ $('#pwbSave').addEventListener('click',()=>{s={custom:cu.checked,name:nm.value.trim(),accent:a.value,accent2:b.value,logo:okLogo(logo)?logo:''};save();});
+ $('#pwbReset').addEventListener('click',()=>{s={...D};save();fill();});
+ fill();
 }
 apply();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
-if(window.matchMedia){const mq=window.matchMedia('(prefers-color-scheme: dark)');mq.addEventListener?.('change',()=>{if(settings.mode==='system')apply();});}
 })();
