@@ -2,54 +2,55 @@
 
 An international diving platform from Pinkwhale Club, starting with the individual diver and growing into a full dive-centre platform.
 
-**Private repository.** Shared by Claude and ChatGPT so both work from the same code.
+**Collaboration:** Shared project context for the owner, Claude and ChatGPT. GitHub currently reports this repository as **public**; the owner should consciously confirm that this visibility is intended before adding sensitive material. Never commit secrets, personal data, private standards documents or customer records.
 
-## Repository layout
+## Start here — project handover
+
+The consolidated product requirements and collaboration instructions are in [START-HERE-FOR-CLAUDE](docs/project-handover/START-HERE-FOR-CLAUDE.md).
+
+Read the complete handover folder before planning new work:
+- MASTER-PROJECT-BRIEF.md — product vision, modules, requirements and non-negotiable rules.
+- CURRENT-REPOSITORY-STATE.md — dated GitHub branch/PR snapshot and items to verify.
+- PHOTO-BACKUP-INVESTIGATION.md — active multi-photo and cross-device backup defect.
+- COLLABORATION-AND-DELIVERY.md — workflow for Claude, ChatGPT and the owner.
+
+## Existing project documentation
 
 | Path | What it is |
 |---|---|
-| `site/` | The complete static website, ready for Cloudflare Pages Direct Upload (upload the *contents* of this folder) |
-| `docs/PROJECT.md` | Master project description: what we are building, all four phases |
-| `docs/DEVELOPMENT-RULES.md` | Rules every change must follow (read before coding) |
-| `docs/ARCHITECTURE.md` | How the current site, logbook, map and storage work, and the data-safety rules |
-| `docs/MILESTONES.md` | Phase 1 milestone plan and the report template for each milestone |
-| `docs/reviews/` | Reviews of delivered builds |
+| `site/` | Static website/app source. Inspect current deployment config before assuming how it is published. |
+| `docs/PROJECT.md` | Earlier master project description and four-phase direction. |
+| `docs/DEVELOPMENT-RULES.md` | Mandatory safety and development rules. Read before coding. |
+| `docs/ARCHITECTURE.md` | Earlier description of the site, logbook, map, storage and target diver architecture. Verify against current code. |
+| `docs/MILESTONES.md` | Phase 1 milestone plan and report template. |
+| `docs/V6-INSPECTION-REPORT.md` | Earlier V6 inspection report. |
+| `docs/reviews/` | Reviews of delivered builds. |
+| `docs/project-handover/` | Consolidated current product and Claude handover documents. |
 
-## Branches
+## Branches and release discipline
 
-| Name | Meaning |
-|---|---|
-| `main` | Stable version. Changes only by a pull request that Ati approves. Never pushed to directly. |
-| `development` | Active development. Merged into `main` only by an approved pull request, never by a direct push. |
-| `V6-demo-centre` | Milestone branch for the demo dive-centre work (three-party dive consent, qualification checks, alternative dive suggestions, demo centre management). Merged into `development` by pull request. |
-| `baseline-v52-production` | Exact copy of the live pinkwhaleclub.com site (1 Dec 2026). The rollback point. Never commit to it. |
-| `baseline-v5` | ChatGPT development build V5 (2 Dec 2026). Never commit to it. |
-| `claude-m1` | Claude's M1 build on V52, kept for reference. |
+The default branch observed during the 4 Dec 2026 audit was `development`. Branch names and statuses change; see the dated snapshot in `docs/project-handover/CURRENT-REPOSITORY-STATE.md`.
 
-Flow: milestone branch -> pull request -> `development` -> tested on its Cloudflare preview -> pull request -> `main`.
-
-Note: GitHub branch protection is not available for private repositories on the free plan, so these rules are kept by agreement (Claude and ChatGPT never push to `main` directly).
+Rules:
+- Work on a dedicated feature/milestone branch.
+- Open a pull request into `development`.
+- Never push directly to `main` or a production branch.
+- Do not merge without the owner's explicit approval.
+- Test a preview before considering production.
+- Keep the live Pinkwhale Club website separate from Dive System development.
+- Never deploy a documentation-only branch as an application release.
 
 ## Deployments
 
-| Cloudflare Pages project | Source | Rule |
-|---|---|---|
-| `updated` | ZIP upload | **pinkwhaleclub.com production. Never connect it to this repository and never upload development builds to it.** Only after Ati says so. |
-| `pwc-diver-dev` | ZIP upload | Manual test copies. |
-| Git-connected test project | this repository | Builds every branch automatically (see settings below). |
+Older project notes refer to Cloudflare Pages projects `updated` (PWC production) and `pwc-diver-dev` (test copies), plus a Git-connected test project. Later work also introduced an isolated Cloudflare Workers preview configuration. These notes may be stale: verify the actual Cloudflare project, deployment type, connected branch and deployed commit before taking action.
 
-### Settings for the Git-connected Cloudflare Pages project
-- Production branch: `main`
-- Preview branches: all non-production branches (so `development` and `V6-demo-centre` each get their own preview address)
-- Framework preset: None
-- Build command: *(leave empty)*
-- Build output directory: `site`
-- Root directory: *(leave empty)*
-
-The website files live in `site/`, so the output directory must be `site` (not `public`).
+**Production rule:** `updated` / pinkwhaleclub.com is the live PWC website according to earlier project documentation. Never connect it to this repository or upload development builds to it. Production changes require the owner's explicit approval.
 
 ## Hard limits
 
 - Never overwrite production. Never change DNS or domains.
 - Never delete, rename, version-bump or silently migrate the existing `pinkwhale-logbook` and `pinkwhale-map` browser databases.
-- No paid services without Ati's approval. No passwords or keys in this repository.
+- Old backup formats must remain importable.
+- Preserve offline functionality and existing user data.
+- No paid services without the owner's approval.
+- No passwords, API keys, customer records or private documents in this repository.
