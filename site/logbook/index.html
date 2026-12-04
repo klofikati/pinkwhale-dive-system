@@ -123,11 +123,12 @@ function photoIdx(k){k=String(k);var j=k.indexOf("|");return j<0?0:(parseInt(k.s
 function isPhoto(v){return typeof v==="string"&&v.length>40&&/^data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=\s]+$/i.test(v.slice(0,200))}
 function groupPhotos(ph){var g={};Object.keys(ph).forEach(function(k){var id=diveOf(k);(g[id]=g[id]||[]).push([photoIdx(k),k])});
  Object.keys(g).forEach(function(id){g[id]=g[id].sort(function(a,b){return a[0]-b[0]}).map(function(x){return ph[x[1]]})});return g}
-function getDivePhotos(id){id=String(id);return new Promise(function(res){
+/* Rejects when the photos cannot be read, so callers never mistake a failed read for "no photos". */
+function getDivePhotos(id){id=String(id);return new Promise(function(res,rej){
  if(useMem){var o={};Object.keys(mem.photos).forEach(function(k){if(diveOf(k)===id)o[k]=mem.photos[k]});res(groupPhotos(o)[id]||[]);return}
  try{var o={},tx=idb.transaction("photos"),st=tx.objectStore("photos"),g=st.get(id);g.onsuccess=function(){if(g.result!=null)o[id]=g.result};
   var c=st.openCursor(IDBKeyRange.bound(id+"|",id+"|\uffff"));c.onsuccess=function(){var k=c.result;if(k){o[k.key]=k.value;k.continue()}};
-  tx.oncomplete=function(){res(groupPhotos(o)[id]||[])};tx.onabort=function(){res([])}}catch(e){res([])}})}
+  tx.oncomplete=function(){res(groupPhotos(o)[id]||[])};tx.onabort=function(){rej(tx.error||new Error("Photo read aborted"))}}catch(e){rej(e)}})}
 /* Replace all photos of one dive in ONE transaction, then read them back and compare.
    Resolves {ok:true} only when every photo is stored byte-for-byte. */
 function setDivePhotos(id,arr){id=String(id);arr=(arr||[]).filter(isPhoto);return new Promise(function(res){
@@ -135,7 +136,7 @@ function setDivePhotos(id,arr){id=String(id);arr=(arr||[]).filter(isPhoto);retur
  try{var tx=idb.transaction("photos","readwrite"),st=tx.objectStore("photos");txDone(tx,res);
   st.delete(id);st.delete(IDBKeyRange.bound(id+"|",id+"|\uffff"));arr.forEach(function(p,i){st.put(p,pkey(id,i))})}catch(e){lastErr=e.name||String(e);res(false)}
  }).then(function(ok){if(!ok)return {ok:false,err:lastErr||"write failed"};
-  return getDivePhotos(id).then(function(back){var same=back.length===arr.length&&back.every(function(p,i){return p===arr[i]});return same?{ok:true}:{ok:false,err:"read-back check failed"}})})}
+  return getDivePhotos(id).then(function(back){var same=back.length===arr.length&&back.every(function(p,i){return p===arr[i]});return same?{ok:true}:{ok:false,err:"read-back check failed"}},function(e){return {ok:false,err:"read-back failed: "+((e&&(e.name||e.message))||e)}})})}
 
 /* ---------- data ---------- */
 var DB=null;
@@ -226,7 +227,7 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
  fetch(idPhoto).then(function(r){return r.blob()}).then(function(bl){var file=new File([bl],"dive-photo.jpg",{type:"image/jpeg"});
   if(navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file],title:"Dive photo"}).catch(function(){});
   var u=URL.createObjectURL(bl),l=document.createElement("a");l.href=u;l.download="dive-photo.jpg";document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove()},500)})});
-var cur=null,curPhotos=null,phDirty=false,phBusy=Promise.resolve(),sigDirty=false,sigData=null;
+var cur=null,curPhotos=null,phLoadErr=null,phDirty=false,phBusy=Promise.resolve(),sigDirty=false,sigData=null;
 function gasRowHtml(g,i){var u=DB.settings.units;
  return '<div class="gasrow" data-i="'+i+'"><div class="lbg"><div><label>O₂ %<input data-g="o2" type="number" step="1" min="5" max="100" value="'+esc(g.o2)+'" placeholder="21"></label></div><div><label>He %<input data-g="he" type="number" min="0" max="95" value="'+esc(g.he)+'" placeholder="0"></label></div><div><label>Tank (litres)<input data-g="vol" type="number" step="0.1" value="'+esc(g.vol)+'" placeholder="12"></label></div><div><label>Start ('+u.press+')<input data-g="start" type="number" value="'+esc(g.start)+'"></label></div><div><label>End ('+u.press+')<input data-g="end" type="number" value="'+esc(g.end)+'"></label></div></div><div class="calc" data-calc></div>'+(i>0?'<button class="lbb grey sm" type="button" data-rm="'+i+'" style="margin-top:.4rem">Remove gas</button>':'')+'</div>'}
 function readGases(){var rows=$("lbform").querySelectorAll(".gasrow"),out=[];Array.prototype.forEach.call(rows,function(r){var g={};Array.prototype.forEach.call(r.querySelectorAll("[data-g]"),function(i){g[i.dataset.g]=i.value});out.push(g)});return out}
@@ -258,7 +259,7 @@ function openForm(d,asNew){
  var isNew=!d||!!asNew;cur=d?JSON.parse(JSON.stringify(d)):{id:uid(),n:nextNo(),date:today(),gases:[{o2:"21",he:"",vol:"12",start:"200",end:""}],u:JSON.parse(JSON.stringify(DB.settings.units))};
  if(!cur.u)cur.u=JSON.parse(JSON.stringify(DB.settings.units));if(!cur.gases||!cur.gases.length)cur.gases=[{o2:"21",he:"",vol:"",start:"",end:""}];
  if(isNew&&!d&&DB.dives.length){var last=DB.dives.slice().sort(function(a,b){return (b.date||"").localeCompare(a.date||"")||b.n-a.n})[0];["config","suit","weight"].forEach(function(k){if(last[k])cur[k]=last[k]})}
- curPhotos=null;phDirty=false;phBusy=Promise.resolve();sigDirty=false;sigData=cur.sig||null;
+ curPhotos=null;phLoadErr=null;phDirty=false;phBusy=Promise.resolve();sigDirty=false;sigData=cur.sig||null;
  var h='<h2>'+(isNew?"New dive":"Edit dive #"+esc(cur.n))+'</h2><p style="font-size:.85rem;color:#555;margin:0">Units: '+cur.u.depth+', '+cur.u.press+', °'+cur.u.temp+', '+cur.u.weight+' (change in Settings)</p>';
  SECTIONS.forEach(function(s){
   h+='<div class="lbsec" data-sec="'+s[0]+'"><h4>'+s[0]+'</h4>';
@@ -277,7 +278,7 @@ function openForm(d,asNew){
  $("lbform").innerHTML=h;
  var f=$("lbform");
  // photo preview
- var phLoad=getDivePhotos(cur.id).then(function(a){if(curPhotos===null)curPhotos=a;showPhotos()});
+ var phLoad=getDivePhotos(cur.id).catch(function(e){phLoadErr=(e&&(e.name||e.message))||"read failed";return null}).then(function(a){if(a===null){$("lbphmsg").textContent="Photos could not be read ("+phLoadErr+"). Photo changes are switched off for this dive so nothing is lost.";return}if(curPhotos===null)curPhotos=a;showPhotos()});
  function showPhotos(){var a=curPhotos||[];$("lbphwrap").innerHTML=a.length?'<div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.4rem">'+a.map(function(p,i){return '<figure style="margin:0;text-align:center"><img src="'+p+'" alt="Dive photo '+(i+1)+'" style="width:110px;height:110px;object-fit:cover;border-radius:10px;display:block"><button class="lbb grey sm" type="button" data-phrm="'+i+'" style="margin-top:.25rem">Remove</button></figure>'}).join("")+'</div>'+identHtml(a[0]):"";$("lbphmsg").textContent=a.length?a.length+" photo"+(a.length>1?"s":""):""}
  // dive-site autocomplete + map position
  (function(){var si=f.elements.site;if(!si)return;si.setAttribute("list","lbsites");si.setAttribute("autocomplete","off");
@@ -291,7 +292,7 @@ function openForm(d,asNew){
   if(window.__PWSITES)fill(window.__PWSITES);else fetch("/data/dive-sites.json").then(function(r){return r.json()}).then(function(j){window.__PWSITES=j;fill(j)}).catch(function(){})})();
  function shrink(file){return new Promise(function(res){var r=new FileReader();r.onerror=function(){res(null)};r.onload=function(){var im=new Image();im.onerror=function(){res(null)};im.onload=function(){var s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",0.72))};im.src=r.result};r.readAsDataURL(file)})}
  $("lbphoto").onchange=function(){var files=Array.prototype.slice.call(this.files||[]);this.value="";if(!files.length)return;
-  phBusy=phLoad.then(function(){var bad=0,full=0;return files.reduce(function(pr,file){return pr.then(function(){if(curPhotos.length>=MAXPH){full++;return}return shrink(file).then(function(p){if(p&&isPhoto(p)){curPhotos.push(p);phDirty=true}else bad++})})},Promise.resolve()).then(function(){showPhotos();
+  phBusy=phLoad.then(function(){if(phLoadErr)return;var bad=0,full=0;return files.reduce(function(pr,file){return pr.then(function(){if(curPhotos.length>=MAXPH){full++;return}return shrink(file).then(function(p){if(p&&isPhoto(p)){curPhotos.push(p);phDirty=true}else bad++})})},Promise.resolve()).then(function(){showPhotos();
    if(bad||full)$("lbphmsg").textContent=(bad?bad+" file(s) could not be read as a photo. ":"")+(full?"Max "+MAXPH+" photos per dive. ":"")})})};
  $("lbphwrap").addEventListener("click",function(e){var i=e.target.dataset&&e.target.dataset.phrm;if(i==null||i==="")return;curPhotos.splice(+i,1);phDirty=true;showPhotos()});
  // gases
@@ -319,7 +320,7 @@ function openForm(d,asNew){
   d.updated=new Date().toISOString();
   var i=DB.dives.findIndex(function(x){return x.id===d.id});if(i>-1)DB.dives[i]=d;else DB.dives.push(d);
   var phErr=null;
-  phBusy.then(function(){return phDirty?setDivePhotos(d.id,curPhotos):{ok:true}}).then(function(r){if(!r.ok)phErr=r.err;return save()}).then(function(ok){$("lbdlg").close();renderAll();
+  phBusy.catch(function(){}).then(function(){return phDirty&&!phLoadErr?setDivePhotos(d.id,curPhotos):{ok:true}}).then(function(r){if(!r.ok)phErr=r.err;return save()}).then(function(ok){$("lbdlg").close();renderAll();
    if(phErr||!ok)alert((ok?"The dive was saved, but its photos could NOT be stored on this device ("+phErr+"). ":"This dive could NOT be saved on this device ("+lastErr+"). ")+"Free some storage space and try again.");else savedDlg(d)});
  };
  addMics();$("lbdlg").showModal();
@@ -350,7 +351,7 @@ function viewDive(d){
  var sc=sac(d);if(sc)h+='<div class="vrow"><span>SAC (gas 1)</span><b>about '+sc+' L/min</b></div>';
  h+='<div id="lbvph"></div>'+(d.sig?'<h4>Signature</h4><img src="'+d.sig+'" alt="Signature" style="max-width:260px;background:#fff;border-radius:8px">':"")+'<div class="lbfoot"><button class="lbb" data-v="edit" type="button">Edit</button><button class="lbb grey" data-v="dup" type="button">Copy as new</button><button class="lbb red" data-v="del" type="button">Delete</button><button class="lbb grey" data-v="close" type="button">Close</button></div>';
  $("lbview").innerHTML=h;
- getDivePhotos(d.id).then(function(a){if(a.length)$("lbvph").innerHTML='<h4>'+(a.length>1?a.length+" photos":"Photo")+'</h4>'+a.map(function(p,i){return '<img src="'+p+'" alt="Dive photo '+(i+1)+'" style="max-width:100%;border-radius:10px;display:block;margin-bottom:.5rem">'}).join("")+identHtml(a[0])});
+ getDivePhotos(d.id).then(function(a){if(a.length)$("lbvph").innerHTML='<h4>'+(a.length>1?a.length+" photos":"Photo")+'</h4>'+a.map(function(p,i){return '<img src="'+p+'" alt="Dive photo '+(i+1)+'" style="max-width:100%;border-radius:10px;display:block;margin-bottom:.5rem">'}).join("")+identHtml(a[0])},function(e){$("lbvph").innerHTML='<p class="lbwarn">The photos of this dive could not be read ('+esc((e&&(e.name||e.message))||e)+'). They are not deleted: reload the page.</p>'});
  $("lbview").onclick=function(e){var a=e.target.dataset&&e.target.dataset.v;if(!a)return;
   if(a==="close"){$("lbviewdlg").close();return}
   $("lbviewdlg").close();
@@ -423,7 +424,9 @@ function restoreBackup(data,A,replace){
   return save(false).then(function(ok){if(!ok)throw new Error("The dives could not be saved on this device ("+lastErr+")");
    var ids=Object.keys(A.groups);
    return ids.reduce(function(p,id){return p.then(function(){var fromFile=A.groups[id];
-    return getDivePhotos(id).then(function(here){
+    return getDivePhotos(id).catch(function(e){return {readErr:(e&&(e.name||e.message))||"read failed"}}).then(function(here){
+     /* Could not read this dive's device photos: write nothing for it, report it. */
+     if(here&&here.readErr){R.phFailed+=fromFile.length;R.errs.push("dive "+id+": device photos could not be read ("+here.readErr+"), nothing changed");return}
      var win=fileWins[id]?fromFile:here,lose=fileWins[id]?here:fromFile,merged=win.slice();
      lose.forEach(function(x){if(merged.indexOf(x)<0)merged.push(x)});
      var fresh=fromFile.filter(function(x){return here.indexOf(x)<0}).length;R.phHere+=fromFile.length-fresh;

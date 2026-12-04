@@ -183,6 +183,18 @@ const dataUrl = i => 'data:image/jpeg;base64,' + fs.readFileSync(PH(i)).toString
     const after11 = { d: await divesIn(Q), p: await photosIn(Q) };
     ok(/Restore NOT finished/.test(r11.report) && /Replace stopped/.test(r11.report), 'P11 Replace reports that old photos could not be removed', r11.report);
     ok(JSON.stringify(after11) === JSON.stringify(before11), 'P11 nothing on the device was changed');
+    // P12 Merge: if reading a dive's existing photos fails, nothing is written for it and the device photos stay
+    const c12 = await ctxOf(); const Z = await openLogbook(c12);
+    const zDev = { format: 'pinkwhale-logbook', version: 1, settings: {}, dives: [{ id: 'readX', n: 1, date: '2026-12-01', site: 'Device', updated: old }], photos: { readX: dataUrl(1), 'readX|1': dataUrl(2) } };
+    const zFile = { format: 'pinkwhale-logbook', version: 1, settings: {}, dives: [{ id: 'readX', n: 1, date: '2026-12-01', site: 'File newer', updated: now }], photos: { readX: dataUrl(3) } };
+    await restore(Z, writeJson('z-dev.json', zDev));
+    const z0 = await photosIn(Z);
+    await Z.evaluate(() => { const orig = IDBObjectStore.prototype.openCursor; IDBObjectStore.prototype.openCursor = function (q) {
+      const r = orig.apply(this, arguments); if (this.name === 'photos' && q instanceof IDBKeyRange) this.transaction.abort(); return r; }; });
+    const r12 = await restore(Z, writeJson('z-file.json', zFile));
+    await Z.evaluate(() => location.reload()); await Z.waitForTimeout(900);
+    ok(JSON.stringify(await photosIn(Z)) === JSON.stringify(z0), 'P12 device photos byte-for-byte unchanged when the read fails during Merge');
+    ok(!/Backup restored/.test(r12.report) && /could not be read/.test(r12.report), 'P12 failed read is reported', r12.report);
   } catch (e) { ok(false, 'unexpected error', e && e.stack); }
   finally { await browser.close(); srv.kill(); }
   console.log(`\n${pass} passed, ${fail} failed`);
