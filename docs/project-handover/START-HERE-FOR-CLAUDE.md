@@ -8,6 +8,7 @@ This folder is the consolidated project handover for Claude, ChatGPT and the pro
 2. [Current repository and development state](CURRENT-REPOSITORY-STATE.md) — facts observed in GitHub on 4 December 2026, branch inventory and items requiring verification.
 3. [Photo, multi-image and backup issue](PHOTO-BACKUP-INVESTIGATION.md) — the owner's latest reproducible issue and acceptance criteria.
 4. [Collaboration and delivery rules](COLLABORATION-AND-DELIVERY.md) — how ChatGPT, Claude and the owner work together and how to report changes.
+5. [Claude state update, 4 Dec](CLAUDE-STATE-UPDATE-2026-12-04.md) — which build is current (V53.10) and version history.
 
 ## Existing project documents — read these too
 
