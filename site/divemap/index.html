@@ -164,7 +164,11 @@ function saveST(){ST.changes=(ST.changes||0)+1;return put("kv","st",ST)}
 
 /* read-only look at the dive logbook, through the shared dive core (/shared/dive-core/logbook-store.js).
    Never creates the logbook database. LOG.photos keeps the raw store keys: photos[id] = cover, photos["id|n"] = more photos. */
-function readLogbook(){return window.PWDCore.logbook.readExisting().then(function(r){return {dives:r.dives,photos:r.photos}},function(){return {dives:[],photos:{}}})}
+function readLogbook(){var fail=function(e){return {dives:[],photos:{},error:String(e||"read failed")}};
+ try{return window.PWDCore.logbook.readExisting().then(function(r){if(r.error)return fail(r.error);return {dives:r.dives,photos:r.photos,error:null}},fail)}catch(e){return Promise.resolve(fail(e))}}
+/* A failed read is never shown as "no logged dives": say so on the page instead. */
+function showLogReadError(){if(!LOG.error||$("dmlogerr"))return;var s=$("dmstats");if(!s)return;
+ s.insertAdjacentHTML("beforebegin",'<div id="dmlogerr" role="alert" style="background:#fff4e5;color:#5a3a00;border:1px solid #f0b45a;border-radius:10px;padding:.7rem .9rem;margin:.6rem 0"><b>Your logbook could not be read just now.</b> Your logged dives and their photos are not shown on the map. Nothing was changed. Reload the page; if it keeps happening, open the logbook and save a backup.</div>')}
 
 /* ---------- data ---------- */
 var SITES=[],BYID={},LOG={dives:[],photos:{}},ALBUM={};
@@ -567,7 +571,7 @@ Promise.all([openDB(),fetch("/data/dive-sites.json").then(function(r){return r.j
  if(ST.pinfix)Object.keys(ST.pinfix).forEach(function(k){var q=BYID[k];if(q){q.la=ST.pinfix[k][0];q.lo=ST.pinfix[k][1]}});
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
  return all("album")}).then(function(al){
- ALBUM=al||{};buildPoints();renderStats();
+ ALBUM=al||{};buildPoints();renderStats();showLogReadError();
  var vis=pts.filter(function(p){return p.dives>0});
  if(vis.length){var la=0,lo=0;vis.forEach(function(p){la+=p.la;lo+=p.lo});setView(la/vis.length,lo/vis.length,vis.length>1?3:6)}else setView(15,100,2);
  renderAlbum();

@@ -32,15 +32,16 @@ function readStores(db, stores) {
     const out = {};
     if (!have.length) { resolve(out); return; }
     let tx;
-    try { tx = db.transaction(have, 'readonly'); } catch (e) { resolve(out); return; }
+    try { tx = db.transaction(have, 'readonly'); } catch (e) { Object.defineProperty(out, '_error', { value: String(e) }); resolve(out); return; }
     have.forEach(s => {
       out[s] = {};
       const c = tx.objectStore(s).openCursor();
       c.onsuccess = () => { const k = c.result; if (k) { out[s][k.key] = k.value; k.continue(); } };
     });
+    const failed = () => { Object.defineProperty(out, '_error', { value: String(tx.error || 'read aborted') }); resolve(out); };
     tx.oncomplete = () => resolve(out);
-    tx.onerror = () => resolve(out);
-    tx.onabort = () => resolve(out);
+    tx.onerror = failed;
+    tx.onabort = failed;
   });
 }
 
@@ -52,7 +53,7 @@ async function readDatabase(def) {
   const storeNames = Array.from(db.objectStoreNames);
   const data = await readStores(db, def.stores);
   db.close();
-  return { exists: true, version, storeNames, data };
+  return { exists: true, version, storeNames, data, error: data._error || null };
 }
 
 /* Logbook: read through the shared dive core (/shared/dive-core/logbook-store.js), the one reader of
@@ -62,6 +63,8 @@ export async function readLogbook() {
   const core = typeof window !== 'undefined' && window.PWDCore && window.PWDCore.logbook;
   if (core) {
     const r = await core.readExisting();
+    // A failed or partial read must never look like a valid (or empty) logbook: callers show "could not check".
+    if (r.error) throw new Error('Logbook read failed: ' + r.error);
     return {
       exists: r.exists, version: r.version, error: r.error,
       settings: (r.raw && r.raw.settings) || null,
@@ -71,6 +74,7 @@ export async function readLogbook() {
     };
   }
   const r = await readDatabase(LOGBOOK);
+  if (r.error) throw new Error('Logbook read failed: ' + r.error);
   const db = (r.data.kv && r.data.kv.db) || null;
   const photos = r.data.photos || {};
   const dives = db && Array.isArray(db.dives) ? db.dives : [];

@@ -12,6 +12,17 @@ const JPEG = n => 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirnam
 let pass = 0, fail = 0;
 const ok = (c, n, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c || !x ? '' : ' :: ' + x)); c ? pass++ : fail++; };
 const seedOnboarding = c => c.addInitScript(() => { try { if (!localStorage.getItem('pwc_onboarding_v1')) localStorage.setItem('pwc_onboarding_v1', JSON.stringify({ onboardingComplete: true, primaryRole: 'certified_diver', roles: ['certified_diver'] })); } catch (e) {} });
+// Test-only fault injection: on pages opened with ?pwdAbort=1, every readonly cursor on the logbook "photos" store aborts its transaction.
+const abortReads = c => c.addInitScript(() => {
+  if (!/[?&]pwdAbort=1/.test(location.search)) return;
+  const orig = IDBObjectStore.prototype.openCursor;
+  IDBObjectStore.prototype.openCursor = function () {
+    const req = orig.apply(this, arguments);
+    const t = this.transaction;
+    if (this.name === 'photos' && t.db.name === 'pinkwhale-logbook' && t.mode === 'readonly') setTimeout(() => { try { t.abort(); } catch (e) {} }, 0);
+    return req;
+  };
+});
 const dbNames = p => p.evaluate(async () => (await indexedDB.databases()).map(d => d.name));
 const errsOf = p => { const e = []; p.on('pageerror', x => e.push(String(x))); return e; };
 const closeDialogs = p => p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
@@ -73,6 +84,36 @@ const closeDialogs = p => p.evaluate(() => document.querySelectorAll('dialog[ope
       ok((await d.textContent('#logbookSyncStatus')).includes('1 dive records'), 'C3 diver profile read-only connection');
       ok(!derrs.length && !errs.length, 'C3 no page errors', derrs.concat(errs).join('|'));
       await c.close(); }
+
+    // C5 an aborted logbook read is reported as a failure by every consumer, never as an empty or valid logbook (ChatGPT review on PR #22)
+    { const c = await ctxOf(); await abortReads(c); const p = await c.newPage();
+      await p.goto(BASE + '/logbook/'); await p.waitForTimeout(800); await closeDialogs(p);
+      await p.evaluate(async ph => { const L = window.PWDCore.logbook; await L.openDB();
+        const db = (await L.kvGet('kv', 'db')) || { app: 'pinkwhale-logbook', v: 1, settings: { units: { depth: 'm', press: 'bar', temp: 'C', weight: 'kg' }, priorDives: 0, priorHours: 0, changes: 0 }, dives: [] };
+        db.dives.push({ id: 'ab1', n: 1, date: '2026-12-02', site: 'Abort Reef', lat: '11.0012', lon: '21.0034', dtype: 'Scuba', maxd: '12', btime: '40', updated: new Date().toISOString() });
+        await L.kvPut('kv', 'db', db); await L.setDivePhotos('ab1', ph); }, [JPEG(1), JPEG(2)]);
+
+      const q = await c.newPage(); await q.goto(BASE + '/logbook/?pwdAbort=1'); await q.waitForTimeout(500);
+      const r = await q.evaluate(() => window.PWDCore.logbook.readExisting());
+      ok(!!r.error, 'C5 core readExisting returns an error when the read aborts', JSON.stringify({ e: r.error, n: r.dives.length }));
+      await q.close();
+
+      const m = await c.newPage(); const merrs = errsOf(m);
+      await m.goto(BASE + '/divemap/?pwdAbort=1&site=' + encodeURIComponent('L11.00,21.00')); await m.waitForTimeout(1500);
+      ok(await m.isVisible('#dmlogerr'), 'C5 map shows "logbook could not be read" instead of an empty logbook');
+      ok((await m.$$eval('#dmpanel .dmph img', a => a.length)) === 0, 'C5 map shows no partial logbook photos');
+      ok(!merrs.length, 'C5 map no page errors', merrs.join('|'));
+      const m2 = await c.newPage(); await m2.goto(BASE + '/divemap/?site=' + encodeURIComponent('L11.00,21.00')); await m2.waitForTimeout(1500);
+      ok(!(await m2.isVisible('#dmlogerr')) && (await m2.$$eval('#dmpanel .dmph img', a => a.length)) === 2, 'C5 control: normal read shows both photos and no warning');
+      await m.close(); await m2.close();
+
+      const d = await c.newPage();
+      await d.goto(BASE + '/diver/?pwdAbort=1'); await d.waitForTimeout(1800);
+      const legacy = await d.evaluate(() => import('/diver/js/core/legacy.js').then(mod => mod.readLogbook()).then(x => ({ resolved: true, dives: x.dives.length, raw: !!x.raw }), e => ({ rejected: String(e) })));
+      ok(!!legacy.rejected && /Logbook read failed/.test(legacy.rejected), 'C5 safety-copy reader rejects instead of returning a partial snapshot', JSON.stringify(legacy));
+      ok((await d.textContent('#safetyCard')).includes('Could not check this device'), 'C5 safety card says it could not check (no partial copy offered)');
+      ok((await d.textContent('#logbookConnectionText')).includes('Could not safely read'), 'C5 diver profile shows read-failed state');
+      await d.close(); await c.close(); }
 
     // C4 root service worker deletes only its own old versions, never other caches on the origin
     { const c = await browser.newContext({ serviceWorkers: 'allow' }); const p = await c.newPage();
