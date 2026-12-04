@@ -61,3 +61,5 @@ html[data-pw-mode="dark"] input:not([type=checkbox]):not([type=radio]):not([type
 html[data-pw-mode="dark"] .empty.large{border-color:#355069;color:#b5c6d2}
 @media(max-width:640px){.shell{padding:18px 10px}.content{padding:15px}.pw-brand-panel .brand-preview{align-items:flex-start}.pw-brand-panel .field input[type=text],.pw-brand-panel .field select{max-width:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* V53.9 preview build trigger; no visual change. */
