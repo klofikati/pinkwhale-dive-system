@@ -37,3 +37,20 @@ html[data-theme=dark] .dive-warning{background:#392f19;border-color:#78602b;colo
 html[data-theme=dark] .dive-message{background:#1d2a4d;border-color:#344e80;color:#dbe8ff}
 @media(min-width:760px){.dive-main{padding:20px 20px 34px}.dive-header{padding-left:max(24px,calc((100vw - 1040px)/2));padding-right:max(24px,calc((100vw - 1040px)/2))}.dive-nav{left:50%;right:auto;bottom:16px;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:8px 12px;box-shadow:0 10px 35px rgba(4,6,38,.32)}body{padding-bottom:100px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.dive-placeholder h2{margin:18px 0 8px;color:var(--navy);font-size:1.08rem;font-weight:750;text-align:left}
+.dive-profile-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.dive-profile-summary div{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:12px;background:#f0f3fb}
+.dive-profile-summary span{font-size:.76rem;color:#65708e}
+.dive-profile-summary b{overflow-wrap:anywhere;color:var(--navy)}
+.dive-field{display:flex;flex-direction:column;gap:5px;max-width:420px;font-weight:650}
+.dive-field select,.dive-unit-grid select{width:100%;min-height:42px;padding:8px 10px;border:1px solid #c8cfe0;border-radius:9px;background:#fff;color:#20233a}
+.dive-unit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+.dive-unit-grid label{display:flex;flex-direction:column;gap:5px;font-size:.9rem;font-weight:650}
+.dive-settings-note{font-size:.86rem;color:#606a83}
+.dive-save-settings{padding:10px 18px;border:0;border-radius:999px;background:var(--pink);color:#fff;font-weight:750;cursor:pointer}
+#dive-settings-status{min-height:1.4em;font-size:.88rem;color:var(--blue)}
+html[data-theme=dark] .dive-placeholder h1,html[data-theme=dark] .dive-placeholder h2,html[data-theme=dark] .dive-profile-summary b{color:#f0f2ff}
+html[data-theme=dark] .dive-profile-summary div{background:#232a4b}
+html[data-theme=dark] .dive-profile-summary span,html[data-theme=dark] .dive-settings-note{color:#c5cbe3}
+html[data-theme=dark] .dive-field select,html[data-theme=dark] .dive-unit-grid select{background:#202747;color:#e9ecfa;border-color:#3b456f}
