@@ -46,16 +46,30 @@
     var personal = data.personal || {};
     var name = [personal.preferredName || personal.firstName, personal.lastName].filter(Boolean).join(" ") || "Name not set";
     var diverId = data.meta && data.meta.diverId || "Not set up yet";
-    var qualifications = Array.isArray(data.certifications) ? data.certifications : [];
+    /* Same filter as /diver/ normalize(): only plain objects count. A broken entry must never blank the screen. */
+    var qualifications = (Array.isArray(data.certifications) ? data.certifications : []).filter(function (c) {
+      return c && typeof c === "object" && !Array.isArray(c);
+    });
+    /* Date order (owner's brief): newest first, undated last; stored order breaks ties. Display only, nothing is saved. */
+    qualifications = qualifications.map(function (c, i) { return { c: c, i: i }; }).sort(function (x, y) {
+      var a = /^\d{4}-\d{2}-\d{2}$/.test(x.c.issueDate || "") ? x.c.issueDate : "", b = /^\d{4}-\d{2}-\d{2}$/.test(y.c.issueDate || "") ? y.c.issueDate : "";
+      if (a !== b) return !a ? 1 : !b ? -1 : (a < b ? 1 : -1);
+      return x.i - y.i;
+    }).map(function (x) { return x.c; });
+    var fmtDate = window.PWDCore && PWDCore.formats && PWDCore.formats.formatDate ? PWDCore.formats.formatDate : function (d) { return d; };
+    var incomplete = 0;
     var certMarkup = qualifications.length ? qualifications.map(function (cert) {
+      if (!cert.agency || !cert.qualification) incomplete++;
       var agency = PWDUI.escapeHtml(cert.agency || "Agency not set");
       var qualification = PWDUI.escapeHtml(cert.qualification || "Qualification details incomplete");
-      var date = cert.issueDate ? PWDUI.escapeHtml(cert.issueDate) : "";
+      var date = cert.issueDate ? PWDUI.escapeHtml(fmtDate(cert.issueDate)) : "";
       var centre = cert.centre ? PWDUI.escapeHtml(cert.centre) : "";
       var pending = cert.status === "pending";
-      var status = pending ? "Evidence added · awaiting review" : "Self-declared · not verified";
+      /* Same words as /diver/: nothing here is verified, and no review process is promised. */
+      var status = pending ? "Evidence available · not reviewed yet" : "Self-declared · not verified";
       return '<article class="dive-cert-card"><div class="dive-cert-agency">' + agency + '</div><div class="dive-cert-details"><h3>' + qualification + '</h3><p>' + [date, centre].filter(Boolean).join(" · ") + '</p><span class="dive-cert-status ' + (pending ? "pending" : "self") + '">' + status + '</span></div></article>';
     }).join("") : '<p class="dive-cert-empty">No qualifications added yet. You can add certifications from different training agencies in your full profile.</p>';
+    if (incomplete) certMarkup += '<p class="dive-profile-note dive-cert-fix">' + incomplete + (incomplete === 1 ? ' qualification is' : ' qualifications are') + ' missing the agency or name. Open your full profile to complete ' + (incomplete === 1 ? 'it' : 'them') + '.</p>';
     view.innerHTML = '<section class="dive-placeholder"><h1>My diver profile</h1><div class="dive-profile-summary"><div><span>Display name</span><b>' + PWDUI.escapeHtml(name) + '</b></div><div><span>Diver ID</span><b>' + PWDUI.escapeHtml(diverId) + '</b></div><div><span>Qualifications</span><b>' + qualifications.length + '</b></div></div><h2>My qualifications</h2><div class="dive-cert-list">' + certMarkup + '</div><p>Your full profile, certification records and documents remain stored locally on this device.</p><p class="dive-profile-note">Qualifications are shown as self-declared or awaiting review. This app does not mark a certification as verified.</p><a href="/diver/" target="_blank" rel="noopener">Manage profile and certifications</a></section>';
   }
   function renderSettings() {

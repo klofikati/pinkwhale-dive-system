@@ -3,6 +3,14 @@
 - This was a Playwright stability issue: the button animation prevented the click action from reaching a stable state. The test now invokes the same button click handler directly, without disabling or changing the user-facing animation.
 - A fresh full browser workflow is required before Stage 5 can be marked verified.
 
+## 5 Dec 2026 – PR #29 review fixes (Claude, owner OK'd fixing, no merge)
+Branch `feature/stage5b-profile-qualifications`. Fixes from Claude's review comment on PR #29:
+- `site/dive/app.js` `renderProfile()`: skips non-object certification entries (same rule as `/diver/` `normalize()`), so one broken entry no longer blanks the screen; count uses the filtered list. Dates go through the new shared `PWDCore.formats.formatDate` (follows `pwc_date_format`, default DD/MM/YYYY). Status wording matches `/diver/` ("Evidence available · not reviewed yet"). Newest first, undated last (display only). Hint when agency/name is missing.
+- `site/shared/dive-core/format-core.js`: `formatDate()` + `dateOrder()`, same rules as `/diver/dates.js`. Asset `?v=2` everywhere it loads; root SW `pwc-20261205-v53.22`, Dive SW `pwds-20261205-v6`, `app.css/app.js?v=5`.
+- `site/dive/app.css`: agency badge can shrink (`flex:0 1 auto; max-width:38%`), no sideways scroll at 360 px.
+- No storage written, no format changed. Not done (needs owner decision): free-text name for "Other" agency in the `/diver/` form.
+- **Authoritative local results:** format_core 10, dive_pwa 45, map_core 14, backup_formats 9, shared_ui 29, entrypoint 9, dive_core 30, photo_backup 39, v6 39, branding 11 = 235 checks, 0 failures.
+
 ## 5 Dec 2026 – Stage 5: public Dive System entry points
 - Replaced the separate Logbook and Map items in the PWC home bottom app navigation with one `Dive System` entry pointing to `/dive/`.
 - Added a primary `Open the Dive System` link to the home app menu. The old direct logbook/map links remain available and are labelled as classic routes.

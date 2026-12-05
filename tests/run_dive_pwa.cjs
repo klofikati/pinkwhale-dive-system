@@ -87,7 +87,8 @@ async function seedLogbook(page) {
     ok(await page.locator('.dive-profile-summary b').nth(2).innerText() === '2', 'D4 profile reads the existing qualification count across agencies');
     ok(await page.locator('.dive-cert-card').count() === 2, 'D4 profile lists qualifications from multiple agencies');
     ok(await page.locator('.dive-cert-card').nth(0).innerText().then(t => t.includes('PADI') && t.includes('Open Water Diver') && t.includes('Self-declared · not verified')), 'D4 PADI qualification is displayed without implying verification');
-    ok(await page.locator('.dive-cert-card').nth(1).innerText().then(t => t.includes('SSI') && t.includes('Advanced Adventurer') && t.includes('Evidence added · awaiting review')), 'D4 SSI qualification retains its pending-review status');
+    ok(await page.locator('.dive-cert-card').nth(1).innerText().then(t => t.includes('SSI') && t.includes('Advanced Adventurer') && t.includes('Evidence available · not reviewed yet')), 'D4 SSI qualification keeps its pending status, same wording as /diver/');
+    ok(await page.locator('.dive-cert-card').nth(0).innerText().then(t => t.includes('06/01/2022')), 'D4 issue date follows the date-format setting (mdy)');
     await page.click('.dive-nav [data-view="settings"]');
     ok(await page.locator('.dive-placeholder h1').innerText() === 'Settings', 'D4 settings tab opens');
     await page.waitForSelector('#dive-settings-form');
@@ -147,6 +148,39 @@ async function seedLogbook(page) {
     await context.setOffline(false);
 
     await context.close();
+
+    // D9 qualification edge cases (Claude review of PR #29): invalid entries, XSS, legacy statuses, order, date format, phone width, read-only
+    {
+      const c2 = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 740 } });
+      const p2 = await c2.newPage(); const errs = []; p2.on('pageerror', e => errs.push(String(e)));
+      const profile = { meta: { diverId: 'PWC-EDGE' }, personal: {}, certifications: [
+        null, 'broken', ['x'],
+        { id: 'a', agency: 'PADI', qualification: 'Open Water Diver', issueDate: '2019-03-02', status: 'verified' },
+        { id: 'b', agency: '<img src=x onerror="window.__xss=1">', qualification: '<b>Bold</b>', centre: '<script>window.__xss=2</script>', issueDate: '2024-11-20', status: 'unknown' },
+        { id: 'c', agency: 'Professional Association of Diving Instructors Worldwide', qualification: 'Advanced Nitrox and Decompression Procedures Instructor Trainer', status: 'pending' },
+        { id: 'd', agency: 'TDI', issueDate: '2022-01-15' }
+      ] };
+      const raw = JSON.stringify(profile);
+      await p2.goto(BASE + '/dive/');
+      await p2.evaluate(v => { localStorage.setItem('pwc_diver_profile_v1', v); localStorage.setItem('pwc_date_format', 'dmy'); }, raw);
+      await p2.goto(BASE + '/dive/?view=profile'); await p2.waitForTimeout(400);
+      await p2.$eval('.dive-nav [data-view="profile"]', el => el.click()); await p2.waitForSelector('.dive-cert-list');
+      ok(await p2.locator('.dive-cert-card').count() === 4, 'D9 invalid entries (null, string, array) are skipped and the screen still renders');
+      ok(await p2.locator('.dive-profile-summary b').nth(2).innerText() === '4', 'D9 qualification count only counts valid entries (same rule as /diver/)');
+      ok(await p2.evaluate(() => !window.__xss) && await p2.locator('.dive-cert-card img, .dive-cert-card script, .dive-cert-card h3 b').count() === 0, 'D9 HTML in agency, qualification and centre is shown as text');
+      const texts = await p2.locator('.dive-cert-card').allInnerTexts();
+      ok(texts[0].includes('20/11/2024') && texts[1].includes('TDI') && texts[2].includes('02/03/2019') && texts[3].includes('Advanced Nitrox'), 'D9 newest first, undated last, dates in DD/MM/YYYY', JSON.stringify(texts.map(t => t.slice(0, 40))));
+      ok(texts.filter(t => t.includes('Self-declared · not verified')).length === 3 && !texts.some(t => /\bverified\b/i.test(t.replace('not verified', ''))), 'D9 legacy "verified"/"unknown" statuses are never shown as verified');
+      ok(texts[1].includes('Qualification details incomplete') && await p2.locator('.dive-cert-fix').count() === 1, 'D9 incomplete record shows a fallback and a hint to complete it');
+      ok(await p2.evaluate(() => document.documentElement.scrollWidth) <= 360, 'D9 no sideways scrolling at 360 px with long names', String(await p2.evaluate(() => document.documentElement.scrollWidth)));
+      ok(await p2.evaluate(() => localStorage.getItem('pwc_diver_profile_v1')) === raw, 'D9 opening the profile changes nothing in pwc_diver_profile_v1');
+      await p2.evaluate(() => localStorage.setItem('pwc_diver_profile_v1', '{broken json'));
+      await p2.$eval('.dive-nav [data-view="log"]', el => el.click()).catch(() => {}); await p2.$eval('.dive-nav [data-view="profile"]', el => el.click());
+      await p2.waitForTimeout(300);
+      ok(await p2.locator('.dive-cert-empty').count() === 1, 'D9 corrupted profile JSON shows the empty state instead of crashing');
+      ok(!errs.length, 'D9 no page errors', errs.join(' | '));
+      await c2.close();
+    }
   } catch (error) {
     fail++;
     console.log('FAIL crashed :: ' + (error && error.stack || error));
