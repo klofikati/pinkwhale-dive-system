@@ -166,12 +166,7 @@ function openForm(d,asNew){
   $("lbgps").onclick=function(){if(!navigator.geolocation){alert("Location is not available on this device.");return}navigator.geolocation.getCurrentPosition(function(p){f.elements.lat.value=p.coords.latitude.toFixed(5);f.elements.lon.value=p.coords.longitude.toFixed(5)},function(){alert("Could not get your location. You can type the numbers instead.")},{timeout:15000})};
   function fill(list){dl.innerHTML=list.map(function(x){return '<option value="'+esc(x.n)+'">'+esc(x.c)+'</option>'}).join("");
    si.addEventListener("change",function(){var m=list.filter(function(x){return x.n===si.value})[0];if(!m)return;if(!f.elements.loc.value)f.elements.loc.value=m.c;if(!f.elements.lat.value){f.elements.lat.value=m.la;f.elements.lon.value=m.lo}})}
-  if(window.__PWSITES)fill(window.__PWSITES);else fetch("/data/dive-sites.json").then(function(r){return r.json()}).then(function(j){window.__PWSITES=j;fill(j)}).catch(function(){})  return {destroy:scope.destroy,root:root};
- }
- window.PWDUI.mountLogbook=mountLogbook;
- var initialRoot=document.getElementById("lb");
- if(initialRoot)window.PWDUI.activeLogbook=mountLogbook(initialRoot);
-})();
+  if(window.__PWSITES)fill(window.__PWSITES);else fetch("/data/dive-sites.json").then(function(r){return r.json()}).then(function(j){window.__PWSITES=j;fill(j)}).catch(function(){})})();
  function shrink(file){return new Promise(function(res){var r=new FileReader();r.onerror=function(){res(null)};r.onload=function(){var im=new Image();im.onerror=function(){res(null)};im.onload=function(){var s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",0.72))};im.src=r.result};r.readAsDataURL(file)})}
  $("lbphoto").onchange=function(){var files=Array.prototype.slice.call(this.files||[]);this.value="";if(!files.length)return;
   phBusy=phLoad.then(function(){if(phLoadErr)return;var bad=0,full=0;return files.reduce(function(pr,file){return pr.then(function(){if(curPhotos.length>=MAXPH){full++;return}return shrink(file).then(function(p){if(p&&isPhoto(p)){curPhotos.push(p);phDirty=true}else bad++})})},Promise.resolve()).then(function(){showPhotos();
@@ -252,7 +247,7 @@ $("lbq").oninput=renderList;
 /* ---------- backup / restore / csv / print ---------- */
 function stamp(){return new Date().toISOString().slice(0,10)}
 function mb(n){return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"}
-function infoDlg(html){var dl=$("lbinfo");if(!dl){dl=document.createElement("dialog");dl.id="lbinfo";dl.className="lbdlg";document.body.appendChild(dl)}
+function infoDlg(html){var dl=$("lbinfo");if(!dl){dl=document.createElement("dialog");dl.id="lbinfo";dl.className="lbdlg";root.appendChild(dl)}
  dl.innerHTML='<div style="padding:1.1rem 1.2rem">'+html+'<div class="lbfoot"><button class="lbb grey" type="button" id="lbinfook">OK</button></div></div>';$("lbinfook").onclick=function(){dl.close()};if(!dl.open)dl.showModal()}
 function buildBackup(ph){
  var ids={},good={},bad=[],orphan=0;DB.dives.forEach(function(d){ids[String(d.id)]=1});
@@ -407,4 +402,9 @@ openDB().then(function(){return kvGet("kv","db")}).then(function(d){
  try{var dd=new URLSearchParams(location.search).get("do");if(dd){var m={backup:"lbexp",restore:"lbimp",csv:"lbcsv",print:"lbprt",select:"lbsel",settings:"lbset"}[dd];if(m){history.replaceState(null,"",location.pathname);openTools();setTimeout(function(){var b=$(m);b.scrollIntoView({block:"center"});if(m==="lbset"||m==="lbsel"){b.click()}else{b.classList.add("lbpulse");setTimeout(function(){b.classList.remove("lbpulse")},4500)}},400)}}}catch(e){}
  try{var qp=new URLSearchParams(location.search);if(qp.get("newdive")){openForm(null);var ff=$("lbform");["site","loc","lat","lon"].forEach(function(k){if(qp.get(k)&&ff.elements[k])ff.elements[k].value=qp.get(k)});history.replaceState(null,"",location.pathname)}}catch(e){}
 });
+  return {destroy:scope.destroy,root:root};
+ }
+ window.PWDUI.mountLogbook=mountLogbook;
+ var initialRoot=document.getElementById("lb");
+ if(initialRoot)window.PWDUI.activeLogbook=mountLogbook(initialRoot);
 })();
