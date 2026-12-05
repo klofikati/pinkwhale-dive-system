@@ -40,3 +40,6 @@ jobs:
       - name: Personal branding
         if: always()
         run: node tests/run_v53_9_branding.cjs
+      - name: Other agency name
+        if: always()
+        run: node tests/run_cert_agency_other.cjs

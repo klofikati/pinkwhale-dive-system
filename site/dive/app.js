@@ -60,7 +60,8 @@
     var incomplete = 0;
     var certMarkup = qualifications.length ? qualifications.map(function (cert) {
       if (!cert.agency || !cert.qualification) incomplete++;
-      var agency = PWDUI.escapeHtml(cert.agency || "Agency not set");
+      var agencyLabel = cert.agency === "Other" && String(cert.agencyOther || "").trim() ? String(cert.agencyOther).trim() : cert.agency;
+      var agency = PWDUI.escapeHtml(agencyLabel || "Agency not set");
       var qualification = PWDUI.escapeHtml(cert.qualification || "Qualification details incomplete");
       var date = cert.issueDate ? PWDUI.escapeHtml(fmtDate(cert.issueDate)) : "";
       var centre = cert.centre ? PWDUI.escapeHtml(cert.centre) : "";

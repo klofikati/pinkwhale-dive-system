@@ -3,6 +3,12 @@
 - This was a Playwright stability issue: the button animation prevented the click action from reaching a stable state. The test now invokes the same button click handler directly, without disabling or changing the user-facing animation.
 - A fresh full browser workflow is required before Stage 5 can be marked verified.
 
+## 5 Dec 2026 – "Other" agency with a typed name (owner approved the new field)
+- `/diver/` certification form: picking **Other** shows "Agency name (not in the list)". Stored as `agency:"Other"` + new optional field `agencyOther` in the existing `pwc_diver_profile_v1` certification record (no new storage; listed agencies store no `agencyOther`).
+- Editing a record whose agency is not in the list (for example older `"IANTD"`) now opens as Other + that name instead of silently blanking the agency on save (pre-existing loss risk, fixed).
+- `/diver/` list, overview and `/dive/` profile show the typed name (escaped).
+- Test: `tests/run_cert_agency_other.cjs` (11) added to CI. Versions: `diver.js?v=13`, root SW `pwc-20261205-v53.23`, `dive/app.js?v=6`, Dive SW `pwds-20261205-v7`.
+
 ## 5 Dec 2026 – PR #29 review fixes (Claude, owner OK'd fixing, no merge)
 Branch `feature/stage5b-profile-qualifications`. Fixes from Claude's review comment on PR #29:
 - `site/dive/app.js` `renderProfile()`: skips non-object certification entries (same rule as `/diver/` `normalize()`), so one broken entry no longer blanks the screen; count uses the filtered list. Dates go through the new shared `PWDCore.formats.formatDate` (follows `pwc_date_format`, default DD/MM/YYYY). Status wording matches `/diver/` ("Evidence available · not reviewed yet"). Newest first, undated last (display only). Hint when agency/name is missing.
