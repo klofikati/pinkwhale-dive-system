@@ -26,7 +26,7 @@ function ok(condition, name, detail) {
         escaped: window.PWDUI?.escapeHtml('<script>&"\''),
         nullValue: window.PWDUI?.escapeHtml(null),
         logbookScreenModule: [...document.scripts].some(s => s.src.includes('/shared/dive-ui/logbook-screen.js?v=2')),
-        mapScreenModule: [...document.scripts].some(s => s.src.includes('/shared/dive-ui/map-screen.js?v=1'))
+        mapScreenModule: [...document.scripts].some(s => s.src.includes('/shared/dive-ui/map-screen.js?v=2'))
       }));
       ok(values.helper === 'function', route + ' loads shared UI module');
       ok(values.escaped === '&lt;script&gt;&amp;&quot;&#39;', route + ' safely escapes HTML-sensitive characters', values.escaped);
