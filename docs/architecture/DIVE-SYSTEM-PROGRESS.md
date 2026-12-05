@@ -1,3 +1,11 @@
+## 5 Dec 2026 – Stage 5: public Dive System entry points
+- Replaced the separate Logbook and Map items in the PWC home bottom app navigation with one `Dive System` entry pointing to `/dive/`.
+- Added a primary `Open the Dive System` link to the home app menu. The old direct logbook/map links remain available and are labelled as classic routes.
+- Added a prominent standalone Dive System card to `/app/`, with Android and iOS installation guidance and an explicit note that it installs separately from the Club app.
+- Added `tests/run_entrypoint.cjs` and a CI step covering the home appbar, app menu, legacy link labels and Get the App page.
+
+**Verification:** pending GitHub Actions for this Stage 5 branch. No deployment.
+
 ## 5 Dec 2026 – Stage 4a browser verification complete
 - GitHub Actions run **#47474798993** on commit **af64b64a7743f08e85400c2a42f0cb2fc177d806** completed successfully.
 - All nine browser suites passed – **209 checks, 0 failures**.
