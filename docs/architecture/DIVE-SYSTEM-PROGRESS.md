@@ -196,3 +196,11 @@ Baseline: `claude/project-thread-ahj8u4` @ `5c89569` (V53.10 + PR #19 photo fix)
 - Stage 1b: `map-store.js`, one `backup.js` (all old formats), shared `units.js`/`dates.js`.
 - Stage 2: logbook/map UI as mountable modules. Stage 3: `/dive/` installable shell.
 - Cloudflare "Workers Builds" check fails on every branch incl. base; build log only in owner's dashboard.
+
+
+## 5 Dec 2026 – Stage 5 browser verification complete
+- GitHub Actions run **#47540511428** on tested commit **98888b6edaa6052d2ada5bcaa2cdd386e8d686a1** completed successfully.
+- All ten browser suites passed – **217 checks, 0 failures**. This includes the new public-entry-point suite (9/9), standalone Dive PWA (31/31), shared UI lifecycle (29/29), shared dive core (30/30), photo backup/restore (39/39), V6 regression (39/39), and the map, backup-format, date/unit and branding suites.
+- The entry-point checks confirm the home navigation points to `/dive/`, classic logbook/map links remain available, and the Get the App page explains separate installation on Android/iOS.
+- The follow-up documentation-only branch head is **d2c135645a747beaafba505d9e6693e5e3cd16df**; the tested application code is the commit above.
+- No merge, deployment, account, cloud sync, data migration or IndexedDB changes.
