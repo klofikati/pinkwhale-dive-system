@@ -516,7 +516,7 @@ function viewer(id){
 /* ---------- backup / restore ---------- */
 $("dmexp").onclick=function(){
  Promise.all([all("album"),all("full")]).then(function(r){
-  var out={format:"pinkwhale-map",version:1,exported:new Date().toISOString(),state:ST,album:r[0],full:r[1]};
+  var out=window.PWDCore.backupFormats.makeMap(ST,r[0],r[1],new Date().toISOString());
   var blob=new Blob([JSON.stringify(out)],{type:"application/json"}),name="pinkwhale-map-"+today()+".json";
   function done(){ST.lastBackup=new Date().toISOString();ST.changes=0;put("kv","st",ST)}
   function dl(){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);done()}
@@ -525,7 +525,7 @@ $("dmexp").onclick=function(){
 $("dmimp").onclick=function(){$("dmrest").click()};
 $("dmrest").onchange=function(){var file=this.files[0];this.value="";if(!file)return;var r=new FileReader();r.onload=function(){
  var data;try{data=JSON.parse(r.result)}catch(e){alert("That file could not be read.");return}
- if(!data||data.format!=="pinkwhale-map"||!data.state){alert("This is not a Pinkwhale map backup.");return}
+ if(!window.PWDCore.backupFormats.isMap(data)){alert("This is not a Pinkwhale map backup.");return}
  if(!confirm("Add the backup to what is on this device? Sites you added, dive counts and photos are merged (the bigger dive count wins)."))return;
  var s=data.state||{},ps=[];
  (s.custom||[]).forEach(function(c){if(!ST.custom.some(function(x){return x.id===c.id}))ST.custom.push(c)});
