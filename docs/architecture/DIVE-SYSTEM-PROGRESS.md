@@ -1,3 +1,8 @@
+## 5 Dec 2026 – Stage 2 UI compatibility baselines
+- Extended `tests/run_shared_ui.cjs` to lock in the essential existing screen structure before any larger UI extraction: logbook title, primary dive/search/list controls and dialogs; map title, add-site/add-centre controls, search, map surface, details panel, album and backup controls.
+- These are structural/interaction baselines, not pixel-perfect screenshot snapshots. They protect the core user-facing affordances while avoiding brittle screenshot diffs across browser/font rendering.
+- The baseline additions are on the Stage 2 branch and require a fresh CI run; the earlier run covers the initial shared helper only.
+
 ## 5 Dec 2026 – Stage 2 started: shared UI foundation
 - Created `site/shared/dive-ui/dom.js` as a presentation-only browser module. Its first shared primitive is `PWDUI.escapeHtml()`; it owns no dive data, storage, backup or business logic.
 - The existing `/logbook/` and `/divemap/` pages now delegate their existing local `esc()` helper to the shared primitive. Their markup and generated content remain otherwise unchanged.
