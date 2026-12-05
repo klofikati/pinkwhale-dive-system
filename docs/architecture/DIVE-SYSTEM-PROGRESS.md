@@ -1,3 +1,16 @@
+## 5 Dec 2026 – Stage 1b started: shared map storage adapter
+Branch: `feature/stage1b-map-core`, based on PR #22 head `977ec5e` (Stage 0 + Stage 1a). This is intentionally stacked on PR #22; do not merge it independently of its base.
+
+- Added `site/shared/dive-core/map-store.js` as the shared adapter for the existing map database: `pinkwhale-map` v1 with stores `kv`, `album`, and `full`.
+- The adapter preserves the existing record keys and values. It does not rename the database, bump its version, migrate records, or change the `pinkwhale-map` v1 backup format.
+- `/divemap/` now loads the shared adapter and delegates its existing `openDB/get/put/del/all` calls to it. The map UI and restore/merge rules are otherwise unchanged in this first extraction.
+- Root service worker caches the new adapter and is bumped to `pwc-20261205-v53.13`; its activation rule still deletes only its own old cache versions.
+- Added `tests/run_map_core.cjs` for schema compatibility, state/album/photo read-write, legacy JSON export/restore and record deletion. Added this suite to the PR browser-test workflow.
+
+**Verification status:** code and test have been committed to this branch, but the new suite has not yet run in GitHub Actions. Do not treat it as passed until the workflow reports success. The existing PR #22 workflow was still running during this work; its result must be checked separately.
+
+**Still outstanding in Stage 1b:** extract the legacy map backup/restore logic into one shared backup module, then extract shared units/date helpers with compatibility tests. No cloud sync, schema migration, deployment or merge is included.
+
 # Dive System app (issue #20): progress log
 
 Shared log for owner, Claude and ChatGPT. Newest first. Plan: `docs/architecture/DIVE-SYSTEM-STANDALONE-PLAN.md` (PR #21).
