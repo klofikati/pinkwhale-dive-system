@@ -8,7 +8,8 @@ Shared log for owner, Claude and ChatGPT. Newest first. Plan: `docs/architecture
 
 ## 4 Dec 2026 (night) – merged PR #19's new commit into this branch
 PR #19 gained `8e34d2a` (Replace restore commits logbook + photos in ONE transaction). Merged into `claude/dive-stage0-1` (merge commit, no rebase). Conflict resolved by keeping PR #19's logic and moving its new storage function `replaceAllAtomic` **verbatim** into `site/shared/dive-core/logbook-store.js` (exported as `PWDCore.logbook.replaceAllAtomic`); `lastErr` reads in the new restore code go through `LBS.lastErr()`.
-- **Authoritative results (final run, branch head):** run_dive_core 30/30, run_photo_backup 39/39, run_v6 39/39, run_v53_9_branding 11/11 = 119 checks.
+- **AUTHORITATIVE RESULT (final local run on `fc6505f`):** run_dive_core 30/30, run_photo_backup 39/39, run_v6 39/39, run_v53_9_branding 11/11 = **119 checks**. All counts in older entries below are intermediate and superseded.
+- CI: `.github/workflows/dive-system-tests.yml` runs the same four suites on every pull request, so results no longer rely only on local runs.
 
 ## 4 Dec 2026 (later) – review fix on PR #22: read errors are never shown as an empty logbook
 ChatGPT review: map and safety-copy reader dropped the core's read `error`.
@@ -16,7 +17,7 @@ ChatGPT review: map and safety-copy reader dropped the core's read `error`.
 - `/diver/js/core/legacy.js`: `readLogbook()` **rejects** on a read error (core path and fallback path), so no partial `raw` is ever saved as a safety copy. The safety card then shows "Could not check this device"; "Make a safety copy" reports failure.
 - New test C5 in `run_dive_core.cjs` aborts the readonly photo transaction (test-only `?pwdAbort=1` injection in the test script, nothing in the site) and checks core, map, safety reader and diver profile; plus a control run without the abort.
 - Follow-up (ChatGPT review 2): fallback reader in `legacy.js` now tested too (healthy read + aborted read), plus a check that the logbook DB stays version 1. Core header no longer claims to be the literal only opener; read-error contract written in the core.
-- **Authoritative results (final run, head of this branch):** run_dive_core 30/30, run_photo_backup 36/36, run_v6 39/39, run_v53_9_branding 11/11 = 116 checks.
+- _Intermediate run at that time (superseded, see the newest entry):_ run_dive_core 30/30, run_photo_backup 36/36, run_v6 39/39, run_v53_9_branding 11/11 = 116.
 - Merge order (agreed in review): PR #19 first, then this PR; or retarget the stack once the owner picks the integration branch. Never merge this PR on its own.
 
 ## 4 Dec 2026 – Stage 0 + Stage 1a (branch `claude/dive-stage0-1`, stacked on PR #19)
@@ -33,7 +34,7 @@ Baseline: `claude/project-thread-ahj8u4` @ `5c89569` (V53.10 + PR #19 photo fix)
 - `/diver/diver.js` and `/diver/js/core/legacy.js` (safety copy) read through it. `legacy.js` keeps its own fallback reader only if the core script failed to load.
 - No database names, versions, store layouts or backup formats changed.
 
-**Tests (all run locally, headless Chromium)**
+**Tests at the time of this entry (intermediate; the authoritative result is in the newest entry at the top)**
 | Suite | Result |
 |---|---|
 | `tests/run_dive_core.cjs` (new) | see final results above (30 / 30) |

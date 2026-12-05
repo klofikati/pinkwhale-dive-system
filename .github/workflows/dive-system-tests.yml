@@ -1,0 +1,30 @@
+name: Dive System browser tests
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Shared dive core
+        run: node tests/run_dive_core.cjs
+      - name: Logbook photo backup / restore
+        if: always()
+        run: node tests/run_photo_backup.cjs
+      - name: V6 diver app regression
+        if: always()
+        run: node tests/run_v6.cjs
+      - name: Personal branding
+        if: always()
+        run: node tests/run_v53_9_branding.cjs
