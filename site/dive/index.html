@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#040626">
+  <meta name="description" content="Your personal dive logbook and dive map. Private, local-first and usable offline.">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Pinkwhale Dive</title>
+  <link rel="manifest" href="/dive/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinkwhale Dive">
+  <link rel="stylesheet" href="/apps.css?v=1">
+  <link rel="stylesheet" href="/dive/app.css?v=1">
+  <script src="/shared/dive-core/logbook-store.js?v=1"></script>
+  <script src="/shared/dive-core/map-store.js?v=1"></script>
+  <script src="/shared/dive-core/backup-formats.js?v=1"></script>
+  <script src="/shared/dive-core/format-core.js?v=1"></script>
+  <script src="/shared/dive-ui/dom.js?v=2"></script>
+  <script src="/shared/dive-ui/logbook-screen.js?v=2"></script>
+  <script src="/shared/dive-ui/map-screen.js?v=2"></script>
+  <script src="/dive/app.js?v=1" defer></script>
+</head>
+<body>
+  <header class="dive-header">
+    <a class="dive-brand" href="/dive/" aria-label="Pinkwhale Dive home">
+      <img src="/img/whale-logo.png" width="38" height="38" alt="">
+      <span>Pinkwhale <b>Dive</b></span>
+    </a>
+    <div class="dive-header-actions">
+      <span id="dive-connection" class="dive-connection">On this device</span>
+      <button id="dive-install" class="dive-install" type="button" hidden>Install app</button>
+    </div>
+  </header>
+  <main class="dive-main">
+    <div id="dive-ios-warning" class="dive-warning" hidden></div>
+    <div id="dive-message" class="dive-message" role="status" aria-live="polite" hidden></div>
+    <section id="dive-view" class="dive-view" aria-live="polite"></section>
+  </main>
+  <nav class="dive-nav" aria-label="Dive app navigation">
+    <button type="button" data-view="log" aria-current="page"><span aria-hidden="true">📘</span><b>Log</b></button>
+    <button type="button" data-view="map"><span aria-hidden="true">🗺️</span><b>Map</b></button>
+    <button type="button" data-view="profile"><span aria-hidden="true">🤿</span><b>Profile</b></button>
+    <button type="button" data-view="settings"><span aria-hidden="true">⚙️</span><b>Settings</b></button>
+  </nav>
+</body>
+</html>
