@@ -1,3 +1,13 @@
+## 5 Dec 2026 – Logbook screen controller extracted
+- Moved the existing inline logbook application controller into `site/shared/dive-ui/logbook-screen.js` and loaded it synchronously from `/logbook/` at the same point in document order.
+- Verified the extracted file is byte-for-byte identical to the pre-extraction controller on the Stage 2 branch. This is a packaging/extraction change only: it still binds to the existing page DOM and has not yet become a fully mountable `mount(root)` component.
+- The logbook page continues to load `dom.js` first, so its local `esc()` delegates to the shared safe HTML helper.
+- Added the screen module to the service-worker cache and bumped the cache version to `pwc-20261205-v53.17`.
+- Updated the shared UI browser test to verify that the logbook screen module is loaded; retained the logbook/map structural baselines.
+- A fresh CI run is required for this extraction. Do not infer test success from the earlier run, which covered the inline-script version.
+
+**Next:** make the controller explicitly mountable by passing a root element and scoping DOM queries to that root. Do this in a follow-up slice with tests for one mounted instance and no global DOM assumptions; only then can the same logbook screen be mounted under the standalone `/dive/` shell.
+
 ## 5 Dec 2026 – Stage 2 UI compatibility baselines
 - Extended `tests/run_shared_ui.cjs` to lock in the essential existing screen structure before any larger UI extraction: logbook title, primary dive/search/list controls and dialogs; map title, add-site/add-centre controls, search, map surface, details panel, album and backup controls.
 - These are structural/interaction baselines, not pixel-perfect screenshot snapshots. They protect the core user-facing affordances while avoiding brittle screenshot diffs across browser/font rendering.
