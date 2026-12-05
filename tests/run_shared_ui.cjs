@@ -90,7 +90,8 @@ function ok(condition, name, detail) {
         return {
           title: document.querySelector('.hero h1')?.textContent?.trim() || '',
           logbook: ids(['lb', 'lbnew', 'lbq', 'lblist', 'lbtoolopen', 'lbtooldlg', 'lbdlg']),
-          map: ids(['dm', 'dmadd', 'dmaddc', 'dmq', 'pm', 'pmlayer', 'dmpanel', 'dmgrid', 'dmexp', 'dmrest', 'dmdlg'])
+          map: ids(['dm', 'dmadd', 'dmaddc', 'dmq', 'pm', 'pmlayer', 'dmpanel', 'dmgrid', 'dmexp', 'dmrest', 'dmdlg']),
+          mapDialogInRoot: !!document.getElementById('dm')?.querySelector('#dmdlg')
         };
       });
       if (route === '/logbook/') {
@@ -99,6 +100,7 @@ function ok(condition, name, detail) {
       } else {
         ok(baseline.title === 'Dive Map & Photos', 'map visual baseline retains page title');
         ok(baseline.map.every(Boolean), 'map baseline retains map, search, album and backup controls', JSON.stringify(baseline.map));
+        ok(baseline.mapDialogInRoot, 'map dialog is contained by the mount root');
       }
       ok(errors.length === 0, route + ' has no JavaScript errors', errors.join('; '));
       await page.close();
