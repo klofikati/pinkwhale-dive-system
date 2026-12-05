@@ -25,6 +25,15 @@ function ok(condition, name, detail) { console.log((condition ? 'PASS ' : 'FAIL 
     ok(Math.abs(v.feetFromM - 100) < 1e-9 && v.feetKeep === 100, 'F1 reverse depth conversion is consistent');
     ok(/^\d{4}-\d{2}-\d{2}$/.test(v.today), 'F2 date helper returns an ISO calendar date', v.today);
     ok(await page.evaluate(() => typeof window.PWDCore.formats.todayISO === 'function'), 'F2 logbook loads shared format helpers');
+    const d = await page.evaluate(() => { const F = window.PWDCore.formats;
+      const r = { dmy: F.formatDate('2024-11-20', 'dmy'), mdy: F.formatDate('2024-11-20', 'mdy'), ymd: F.formatDate('2024-11-20', 'ymd'),
+        junk: F.formatDate('20 Nov 2024', 'dmy'), empty: F.formatDate(null), html: F.formatDate('<b>x</b>', 'dmy') };
+      localStorage.setItem('pwc_date_format', 'mdy'); r.fromSetting = F.formatDate('2024-11-20');
+      localStorage.setItem('pwc_date_format', 'bogus'); r.badSetting = F.formatDate('2024-11-20'); localStorage.removeItem('pwc_date_format');
+      return r; });
+    ok(d.dmy === '20/11/2024' && d.mdy === '11/20/2024' && d.ymd === '2024-11-20', 'F3 formatDate matches /diver/dates.js for dmy, mdy, ymd', JSON.stringify(d));
+    ok(d.fromSetting === '11/20/2024' && d.badSetting === '20/11/2024', 'F3 formatDate reads pwc_date_format, unknown values fall back to day-first');
+    ok(d.junk === '20 Nov 2024' && d.empty === '' && d.html === '<b>x</b>', 'F3 non-ISO input is returned unchanged (callers escape it)');
     const map = await browser.newPage(); await map.goto(BASE + '/divemap/');
     ok(await map.evaluate(() => typeof window.PWDCore.formats.todayISO === 'function'), 'F2 map loads shared format helpers');
   } catch (error) { fail++; console.log('FAIL crashed :: ' + (error && error.stack || error)); }
