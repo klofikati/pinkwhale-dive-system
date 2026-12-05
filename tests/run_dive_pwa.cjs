@@ -87,6 +87,7 @@ async function seedLogbook(page) {
 
     await page.click('.dive-nav [data-view="log"]');
     await page.waitForSelector('#lb');
+    await page.waitForFunction(() => document.querySelector('#lblist')?.textContent.includes("Mary's Place"));
     ok(await page.locator('#lblist').innerText().then(t => t.includes("Mary's Place")), 'D5 switching screens preserves the same local logbook');
     await page.waitForFunction(() => navigator.serviceWorker.getRegistration('/dive/').then(r => !!r && !!r.active));
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
