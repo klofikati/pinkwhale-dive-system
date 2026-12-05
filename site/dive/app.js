@@ -46,8 +46,17 @@
     var personal = data.personal || {};
     var name = [personal.preferredName || personal.firstName, personal.lastName].filter(Boolean).join(" ") || "Name not set";
     var diverId = data.meta && data.meta.diverId || "Not set up yet";
-    var certs = Array.isArray(data.certifications) ? data.certifications.length : 0;
-    view.innerHTML = '<section class="dive-placeholder"><h1>My diver profile</h1><div class="dive-profile-summary"><div><span>Display name</span><b>' + PWDUI.escapeHtml(name) + '</b></div><div><span>Diver ID</span><b>' + PWDUI.escapeHtml(diverId) + '</b></div><div><span>Qualifications</span><b>' + certs + '</b></div></div><p>Your full profile, certification records and documents remain stored locally on this device.</p><a href="/diver/" target="_blank" rel="noopener">Manage profile and certifications</a></section>';
+    var qualifications = Array.isArray(data.certifications) ? data.certifications : [];
+    var certMarkup = qualifications.length ? qualifications.map(function (cert) {
+      var agency = PWDUI.escapeHtml(cert.agency || "Agency not set");
+      var qualification = PWDUI.escapeHtml(cert.qualification || "Qualification details incomplete");
+      var date = cert.issueDate ? PWDUI.escapeHtml(cert.issueDate) : "";
+      var centre = cert.centre ? PWDUI.escapeHtml(cert.centre) : "";
+      var pending = cert.status === "pending";
+      var status = pending ? "Evidence added · awaiting review" : "Self-declared · not verified";
+      return '<article class="dive-cert-card"><div class="dive-cert-agency">' + agency + '</div><div class="dive-cert-details"><h3>' + qualification + '</h3><p>' + [date, centre].filter(Boolean).join(" · ") + '</p><span class="dive-cert-status ' + (pending ? "pending" : "self") + '">' + status + '</span></div></article>';
+    }).join("") : '<p class="dive-cert-empty">No qualifications added yet. You can add certifications from different training agencies in your full profile.</p>';
+    view.innerHTML = '<section class="dive-placeholder"><h1>My diver profile</h1><div class="dive-profile-summary"><div><span>Display name</span><b>' + PWDUI.escapeHtml(name) + '</b></div><div><span>Diver ID</span><b>' + PWDUI.escapeHtml(diverId) + '</b></div><div><span>Qualifications</span><b>' + qualifications.length + '</b></div></div><h2>My qualifications</h2><div class="dive-cert-list">' + certMarkup + '</div><p>Your full profile, certification records and documents remain stored locally on this device.</p><p class="dive-profile-note">Qualifications are shown as self-declared or awaiting review. This app does not mark a certification as verified.</p><a href="/diver/" target="_blank" rel="noopener">Manage profile and certifications</a></section>';
   }
   function renderSettings() {
     clearActiveScreen();
