@@ -1,3 +1,9 @@
+## 5 Dec 2026 – Shared screen lifecycle primitive
+- Extended `site/shared/dive-ui/dom.js` with `PWDUI.createScope(root)`: root-scoped `byId()`, tracked event `listen()`, and idempotent `destroy()` cleanup.
+- This establishes a small lifecycle contract for future mountable screen controllers without yet changing the extracted logbook/map controllers. Existing pages continue using their established DOM bindings.
+- Added browser tests for root-scoped lookup, listener registration, listener removal on destroy, and safe behavior after destroy.
+- Bumped the root service-worker cache to `pwc-20261205-v53.19`.
+
 ## 5 Dec 2026 – Dive map screen controller extracted
 - Moved the existing inline dive-map application controller into `site/shared/dive-ui/map-screen.js` and loaded it synchronously from `/divemap/` at the same point in document order.
 - Verified the extracted file is byte-for-byte identical to the pre-extraction controller on this branch. As with the logbook, this is a packaging/extraction step only; the controller still binds to its existing page DOM and is not yet a fully mountable `mount(root)` component.
