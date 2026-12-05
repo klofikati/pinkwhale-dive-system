@@ -138,7 +138,7 @@ function startGuide(id){
   gbar.innerHTML='<svg class="ar" width="64" height="64" viewBox="0 0 64 64" style="width:64px;height:64px;max-width:64px"><circle cx="32" cy="32" r="30" fill="none" stroke="#fff" stroke-opacity=".3"/><path d="M32 6 L48 46 L32 38 L16 46 Z" fill="#F21D81" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><div class="gt"><div class="gd"></div><div class="gn"></div></div><button type="button" id="dmgstop">Stop</button>';
   el.appendChild(gbar);gbar.querySelector("#dmgstop").onclick=stopGuide}
  gbar.hidden=false;
- try{var D=window.DeviceOrientationEvent;if(D&&typeof D.requestPermission==="function"){D.requestPermission().then(function(r){if(r==="granted")scope.listen(window,"deviceorientation",onOri,true)}).catch(function(){})}
+ try{var D=window.DeviceOrientationEvent;if(D&&typeof D.requestPermission==="function"){D.requestPermission().then(function(r){if(r==="granted"&&!scope.isDestroyed())scope.listen(window,"deviceorientation",onOri,true)}).catch(function(){})}
   else{scope.listen(window,"deviceorientationabsolute",onOri,true);scope.listen(window,"deviceorientation",onOri,true)}}catch(e){}
  if(G.w==null)G.w=navigator.geolocation.watchPosition(function(p){G.la=p.coords.latitude;G.lo=p.coords.longitude;G.acc=p.coords.accuracy||0;G.gh=(p.coords.heading!=null&&!isNaN(p.coords.heading)&&p.coords.speed>1)?p.coords.heading:G.gh;
    if(G.first){G.first=false;var t=P_(G.id);if(t){var mid=[(t.la+G.la)/2,(t.lo+G.lo)/2],dd=dist(G.la,G.lo,t.la,t.lo),z=dd<300?16:dd<1500?14:dd<6000?12:10;setView(mid[0],mid[1],z)}}
