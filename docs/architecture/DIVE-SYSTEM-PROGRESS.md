@@ -1,3 +1,14 @@
+## 5 Dec 2026 – Stage 1b continued: shared backup format helpers
+- Added `site/shared/dive-core/backup-formats.js` with pure helpers for the two existing backup envelopes.
+- The map page now uses the shared helper to create and validate `pinkwhale-map` v1 files. The logbook page uses it to create and validate `pinkwhale-logbook` v1 / `multi-1` files.
+- The helpers deliberately do not own storage, merge policy, photo handling, or Replace semantics. Existing restore flows remain in their current pages while we establish format compatibility first.
+- Both pages load the shared module; root service worker caches it and is bumped to `pwc-20261205-v53.14`.
+- Added `tests/run_backup_formats.cjs` and a dedicated CI step for exact envelope-key, version, validation and payload-preservation checks.
+
+**Verification:** PR #23 run #47467213393 completed successfully across all existing test steps, including the initial shared map adapter suite. The new backup-format suite has just been added and its CI result is pending; do not claim it passed until Actions completes.
+
+**Remaining:** inspect and extract shared backup/restore orchestration only after compatibility tests pass. Keep map merge behavior and logbook Merge/Replace semantics unchanged. No cloud sync, data migration, merge or deployment.
+
 ## 5 Dec 2026 – Stage 1b started: shared map storage adapter
 Branch: `feature/stage1b-map-core`, based on PR #22 head `977ec5e` (Stage 0 + Stage 1a). This is intentionally stacked on PR #22; do not merge it independently of its base.
 
