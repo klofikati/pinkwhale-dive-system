@@ -27,6 +27,8 @@ jobs:
         run: node tests/run_shared_ui.cjs
       - name: Standalone Dive PWA shell
         run: node tests/run_dive_pwa.cjs
+      - name: Dive System public entry points
+        run: node tests/run_entrypoint.cjs
       - name: Shared dive core
         run: node tests/run_dive_core.cjs
       - name: Logbook photo backup / restore
