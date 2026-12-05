@@ -81,12 +81,18 @@
       window.PWDCore.logbook.openDB().then(function () {
         return window.PWDCore.logbook.kvGet("kv", "db");
       }).then(function (db) {
-        db = db && db.app === "pinkwhale-logbook" ? db : {
-          app: "pinkwhale-logbook", v: 1,
-          settings: { units: unitsDefault, name: "", cert: "", certNo: "", priorDives: 0, priorHours: 0, lastBackup: null, changes: 0 },
-          dives: []
-        };
-        db.settings = db.settings || {};
+        if (!db || typeof db !== "object" || Array.isArray(db)) {
+          db = {
+            app: "pinkwhale-logbook", v: 1,
+            settings: { units: unitsDefault, name: "", cert: "", certNo: "", priorDives: 0, priorHours: 0, lastBackup: null, changes: 0 },
+            dives: []
+          };
+        } else {
+          db.app = db.app || "pinkwhale-logbook";
+          db.v = db.v || 1;
+          if (!db.settings || typeof db.settings !== "object" || Array.isArray(db.settings)) db.settings = {};
+          if (!Array.isArray(db.dives)) db.dives = [];
+        }
         db.settings.units = {
           depth: form.elements.depth.value,
           press: form.elements.press.value,
