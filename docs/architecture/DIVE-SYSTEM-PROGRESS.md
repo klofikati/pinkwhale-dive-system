@@ -1,3 +1,11 @@
+## 5 Dec 2026 – Stage 1b verification complete
+- Corrected the ISO-date test's over-escaped regular expression; the production date helper was returning a valid local calendar date.
+- GitHub Actions run **#47471537123** on commit **1a0cc096055492eaaea5c5cec2ac357471b0a47a** completed successfully.
+- All seven browser-test suites passed: shared dive-map core, shared backup formats, shared date/unit formats, shared dive core, logbook photo backup/restore, V6 diver app regression, and personal branding.
+- Existing logbook/map database names, versions, stores and backup envelope formats remain unchanged. No migration, cloud sync, merge or deployment occurred.
+
+**Next:** Stage 2 is the shared UI extraction described in the architecture proposal: move the existing logbook and map interfaces into mountable modules while keeping the current `/logbook/` and `/divemap/` pages visually and behaviourally equivalent. First establish screenshot and interaction baselines, then extract one screen at a time. Avoid a generic backup read/write abstraction for now: the map and logbook restore flows have materially different safety and merge semantics, so a shared wrapper would add risk without enough benefit.
+
 ## 5 Dec 2026 – Stage 1b continued: shared formats and units
 - Added `site/shared/dive-core/format-core.js` with shared ISO-date and depth/pressure conversion primitives.
 - The dive map delegates its local ISO date helper to the shared module. The logbook delegates its existing metre and bar conversions to the same module; existing PPO2, MOD and SAC formulas and display rounding remain in the logbook.
