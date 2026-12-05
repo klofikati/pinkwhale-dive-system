@@ -1,3 +1,19 @@
+## 5 Dec 2026 – Stage 5d: data safety in the Dive app (Claude, branch `feature/stage5d-data-safety`, base PR #30)
+Roadmap source: standalone plan §4 risks "Browser clears data → persist() + backup reminder" and "iPhone Home Screen app has separate storage → detect and show bring-your-logbook-in". Chosen because it protects divers' only copy of their logbook, needs no new storage and no owner cost decision (unlike Stage 6).
+- `/dive/` Settings: "Privacy and backup" text replaced by a **Data safety** section:
+  - Logbook backup status from the existing `settings.lastBackup` / `settings.changes` (same "due" rule as the logbook screen: no backup, >30 days, or 5+ changes). Shows dives/photos counts. Read error → "Could not read the logbook…", never "no dives". Empty → points to restore.
+  - Browser keep-data state via `navigator.storage.persisted()`; "Ask the browser to keep my data" button (`persist()`) only when not already kept. Storage use via `estimate()`.
+  - "Back up logbook now" / "Restore from a backup" open the shared logbook screen with that tool highlighted, using its existing `?do=backup|restore` support (`showView(name, action)`; URL set before mount, the screen removes the parameter).
+- iPhone/iPad Home Screen app with an empty logbook: the existing warning now gives 3 steps (Safari → Log → Back up → restore here) and a "Restore from a backup" button.
+- Writes nothing: no new keys, no DB/format changes. Tests prove the logbook record is byte-identical after opening Settings.
+- Versions: `app.js?v=9`, `app.css?v=7`, Dive SW `pwds-20261205-v10`.
+- Observations (not changed, for review): (1) the Settings unit reader (Stage 4a) uses `openDB()`, so just opening Settings on a fresh device creates the empty `pinkwhale-logbook` v1 database. Harmless (the logbook would create the same), but `readExisting()` would avoid it. (2) If a diver skips quick setup, the logbook's first-visit units dialog opens on top of the iPhone warning; the warning is visible after closing it.
+- Test `tests/run_dive_safety.cjs` (27) added to CI.
+- **Authoritative local results:** backup_formats 9, cert_agency_other 11, dive_core 30, dive_pwa 45, dive_safety 27, dive_setup 27, entrypoint 9, format_core 10, map_core 14, photo_backup 39, shared_ui 29, branding 11, v6 39 = **300 checks, 0 failures**.
+
+## 5 Dec 2026 – PR #30 CI fix (Claude)
+- `tests/run_dive_setup.cjs` S2 called `.includes()` on the `innerText()` promise; now awaited. Commit 719ea45, test-only. 273 checks pass locally.
+
 ## 5 Dec 2026 – Stage 5 entry-point test hardening
 - First browser run confirmed the new bottom navigation and the standalone PWA suites, but the entry-point test timed out while clicking the animated Pinkwhale app-stamp button.
 - This was a Playwright stability issue: the button animation prevented the click action from reaching a stable state. The test now invokes the same button click handler directly, without disabling or changing the user-facing animation.

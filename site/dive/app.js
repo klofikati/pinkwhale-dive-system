@@ -78,7 +78,8 @@
     setActive("settings");
     var theme = "auto", dateFormat = "dmy";
     try { theme = localStorage.getItem("pwc-theme") || "auto"; dateFormat = localStorage.getItem("pwc_date_format") || "dmy"; } catch (e) {}
-    view.innerHTML = '<section class="dive-placeholder"><h1>Settings</h1><h2>You</h2><p class="dive-settings-note" id="dive-role-line"></p><button type="button" class="dive-link-btn" id="dive-rerun-setup">Run the 1-minute setup again</button><h2>Appearance</h2><div class="dive-settings-row" aria-label="Appearance"><button type="button" data-dive-theme="auto">System</button><button type="button" data-dive-theme="light">Light</button><button type="button" data-dive-theme="dark">Dark</button></div><h2>Date format</h2><label class="dive-field">Display dates as<select id="dive-date-format"><option value="dmy">DD/MM/YYYY</option><option value="mdy">MM/DD/YYYY</option><option value="ymd">YYYY-MM-DD</option></select></label><h2>Logbook units for new dives</h2><form id="dive-settings-form"><div class="dive-settings-row" aria-label="Quick choice"><button type="button" data-dive-preset="metric">Metric</button><button type="button" data-dive-preset="imperial">Imperial</button></div><div class="dive-unit-grid"><label>Depth<select name="depth"><option>m</option><option>ft</option></select></label><label>Pressure<select name="press"><option>bar</option><option>psi</option></select></label><label>Temperature<select name="temp"><option>C</option><option>F</option></select></label><label>Weight<select name="weight"><option>kg</option><option>lb</option></select></label></div><p class="dive-settings-note">Each existing dive keeps the units it was recorded in. These defaults apply to new dives.</p><p class="dive-settings-note">Name and certification details are managed in your Diver Profile to avoid duplicate copies.</p><button class="dive-save-settings" type="submit">Save settings</button><p id="dive-settings-status" role="status" aria-live="polite"></p></form><h2>Privacy and backup</h2><p>Your logbook and map stay on this device. Use the Log and Map screens to export or restore their existing backup files.</p></section>';
+    view.innerHTML = '<section class="dive-placeholder"><h1>Settings</h1><h2>You</h2><p class="dive-settings-note" id="dive-role-line"></p><button type="button" class="dive-link-btn" id="dive-rerun-setup">Run the 1-minute setup again</button><h2>Appearance</h2><div class="dive-settings-row" aria-label="Appearance"><button type="button" data-dive-theme="auto">System</button><button type="button" data-dive-theme="light">Light</button><button type="button" data-dive-theme="dark">Dark</button></div><h2>Date format</h2><label class="dive-field">Display dates as<select id="dive-date-format"><option value="dmy">DD/MM/YYYY</option><option value="mdy">MM/DD/YYYY</option><option value="ymd">YYYY-MM-DD</option></select></label><h2>Logbook units for new dives</h2><form id="dive-settings-form"><div class="dive-settings-row" aria-label="Quick choice"><button type="button" data-dive-preset="metric">Metric</button><button type="button" data-dive-preset="imperial">Imperial</button></div><div class="dive-unit-grid"><label>Depth<select name="depth"><option>m</option><option>ft</option></select></label><label>Pressure<select name="press"><option>bar</option><option>psi</option></select></label><label>Temperature<select name="temp"><option>C</option><option>F</option></select></label><label>Weight<select name="weight"><option>kg</option><option>lb</option></select></label></div><p class="dive-settings-note">Each existing dive keeps the units it was recorded in. These defaults apply to new dives.</p><p class="dive-settings-note">Name and certification details are managed in your Diver Profile to avoid duplicate copies.</p><button class="dive-save-settings" type="submit">Save settings</button><p id="dive-settings-status" role="status" aria-live="polite"></p></form><h2>Data safety</h2><p>Your logbook and map stay on this device only. A backup file is the only copy that survives a lost phone or cleared browser data.</p><div class="dive-safety" id="dive-safety"><p class="dive-safety-line" id="dive-safety-backup" data-level="checking">Checking your logbook backup…</p><p class="dive-safety-line" id="dive-safety-persist" data-level="checking">Checking browser storage…</p><p class="dive-settings-note" id="dive-safety-usage"></p><div class="dive-settings-row"><button type="button" id="dive-backup-now">Back up logbook now</button><button type="button" id="dive-restore-now">Restore from a backup</button><button type="button" id="dive-persist" hidden>Ask the browser to keep my data</button></div><p class="dive-settings-note">Map pins and photos have their own backup on the Map screen.</p></div></section>';
+    renderSafety();
     var roleNow = (localJson("pwc_onboarding_v1") || {}).primaryRole, roleRow = ROLES.filter(function (r) { return r[0] === roleNow; })[0];
     view.querySelector("#dive-role-line").textContent = roleRow ? "You told us: " + roleRow[2] + "." : "You have not said who you are yet.";
     setTheme(theme);
@@ -125,6 +126,51 @@
   }
   var UNIT_PRESETS = { metric: { depth: "m", press: "bar", temp: "C", weight: "kg" }, imperial: { depth: "ft", press: "psi", temp: "F", weight: "lb" } };
   /* Logbook default units live in the existing logbook record (pinkwhale-logbook kv "db" settings.units). Same write as before, now shared by Settings and the first-run setup. */
+  // Stage 5d data safety. Read-only: reads the existing logbook record and the browser's storage state, writes nothing.
+  // Same "backup due" rule as the logbook screen: no backup yet, older than 30 days, or 5+ changes since the last one.
+  function backupStatus(r, now) {
+    if (!r || r.error) return { level: "error", text: "Could not read the logbook on this device" + (r && r.error ? " (" + r.error + ")" : "") + ". Nothing was changed." };
+    var dives = (r.counts && r.counts.dives) || 0, photos = (r.counts && r.counts.photos) || 0;
+    if (r.missing || !dives) return { level: "empty", text: "No dives on this device yet. If you logged dives before (in Safari, another browser or another phone), restore your backup file." };
+    var s = r.settings || {}, what = dives + (dives === 1 ? " dive" : " dives") + (photos ? " and " + photos + (photos === 1 ? " photo" : " photos") : "");
+    if (!s.lastBackup) return { level: "due", text: what + " on this device and no backup yet. Make one now." };
+    var days = Math.floor((now - new Date(s.lastBackup)) / 864e5), changes = s.changes || 0;
+    if (!(days >= 0)) days = 0;
+    var when = days === 0 ? "today" : days === 1 ? "yesterday" : days + " days ago";
+    var changeText = changes ? ", " + changes + (changes === 1 ? " change" : " changes") + " since then" : "";
+    return { level: days > 30 || changes >= 5 ? "due" : "ok", text: what + ". Last backup " + when + changeText + "." };
+  }
+  function renderSafety() {
+    var box = view.querySelector("#dive-safety");
+    if (!box) return;
+    var line = function (id, level, text) { var el = box.querySelector(id); if (!el || !el.isConnected) return; el.setAttribute("data-level", level); el.textContent = text; };
+    var core = window.PWDCore && PWDCore.logbook;
+    (core ? core.readExisting() : Promise.resolve({ error: "logbook code not loaded" })).catch(function (e) { return { error: String(e && (e.message || e.name) || e) }; }).then(function (r) {
+      var st = backupStatus(r, Date.now()); line("#dive-safety-backup", st.level, st.text);
+    });
+    var persistBtn = box.querySelector("#dive-persist"), sto = navigator.storage;
+    var showPersist = function (yes) {
+      line("#dive-safety-persist", yes ? "ok" : "due", yes ? "This browser has agreed to keep this app's data, even when the phone runs low on space." : "This browser may clear this app's data when the phone runs low on space. Ask it to keep the data, and keep your backup up to date.");
+      persistBtn.hidden = !!yes || !(sto && sto.persist);
+    };
+    if (sto && sto.persisted) sto.persisted().then(showPersist).catch(function () { line("#dive-safety-persist", "unknown", "This browser does not say whether it keeps this app's data. Keep your backup up to date."); });
+    else line("#dive-safety-persist", "unknown", "This browser does not say whether it keeps this app's data. Keep your backup up to date.");
+    persistBtn.addEventListener("click", function () {
+      if (!(sto && sto.persist)) return;
+      persistBtn.disabled = true;
+      sto.persist().then(function (granted) {
+        persistBtn.disabled = false; showPersist(granted);
+        if (!granted) line("#dive-safety-persist", "due", "The browser said no for now. Browsers usually agree once the app is installed and used often. Your backup file is the safe copy.");
+      }).catch(function () { persistBtn.disabled = false; });
+    });
+    if (sto && sto.estimate) sto.estimate().then(function (e) {
+      var el = box.querySelector("#dive-safety-usage"); if (!el || !(e && e.usage >= 0)) return;
+      var mb = function (b) { return b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.max(0.1, b / 1e6).toFixed(1) + " MB"; };
+      el.textContent = "Used on this device by the Pinkwhale site: " + mb(e.usage) + (e.quota ? " of about " + mb(e.quota) + " allowed" : "") + ".";
+    }).catch(function () {});
+    box.querySelector("#dive-backup-now").addEventListener("click", function () { showView("log", "backup"); });
+    box.querySelector("#dive-restore-now").addEventListener("click", function () { showView("log", "restore"); });
+  }
   function saveUnits(units, opts) {
     var unitsDefault = UNIT_PRESETS.metric;
     return window.PWDCore.logbook.openDB().then(function () {
@@ -267,15 +313,17 @@
       view.innerHTML = '<section class="dive-placeholder"><h1>Screen unavailable</h1><p>Connect to the internet once, then reopen this screen. Your local dive data has not been changed.</p></section>';
     });
   }
-  function showView(name) {
+  function showView(name, action) {
+    // action ("backup" | "restore") is handed to the shared logbook screen through its existing ?do= link support;
+    // the screen opens that tool and removes the parameter itself.
+    var query = name === "log" ? (action === "backup" || action === "restore" ? "?do=" + action : "") : "?view=" + encodeURIComponent(name);
+    try { history.replaceState(null, "", "/dive/" + query); } catch (e) {}
     if (name === "profile" || name === "settings") {
       requestNo++;
       placeholder(name);
     } else {
       loadScreen(name === "map" ? "map" : "log");
     }
-    var query = name === "log" ? "" : "?view=" + encodeURIComponent(name);
-    try { history.replaceState(null, "", "/dive/" + query); } catch (e) {}
   }
 
   navButtons.forEach(function (b) {
@@ -331,8 +379,9 @@
     if (!ios || !standalone || !window.PWDCore || !PWDCore.logbook) return;
     PWDCore.logbook.readExisting().then(function (r) {
       if (r && r.missing) {
-        warning.textContent = "On iPhone and iPad, Safari and an installed Home Screen app can have separate storage. If your dives are missing here, export a logbook backup from Safari and restore it in this app.";
+        warning.innerHTML = '<b>Dives missing?</b> On iPhone and iPad, the Home Screen app keeps its own storage, separate from Safari. To bring your logbook in: 1. open pinkwhaleclub.com/dive/ in Safari, 2. Log → Back up, save the file, 3. come back here and restore it. <button type="button" class="dive-link-btn" id="dive-ios-restore">Restore from a backup</button>';
         warning.hidden = false;
+        warning.querySelector("#dive-ios-restore").addEventListener("click", function () { showView("log", "restore"); });
       }
     }).catch(function () {});
   })();

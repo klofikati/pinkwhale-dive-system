@@ -80,3 +80,12 @@ html[data-theme=dark] .dive-cert-status.pending{background:#59451f;color:#ffedbb
 html[data-theme=dark] .dive-chip{background:#202747;color:#e9ecfa;border-color:#3b456f}
 html[data-theme=dark] .dive-chip[aria-pressed="true"]{background:var(--pink,#F21D81);color:#fff}
 html[data-theme=dark] .dive-link-btn{color:#9fc1ff}
+/* Stage 5d data safety */
+.dive-safety-line{margin:8px 0;padding:9px 12px;border-radius:10px;border-left:4px solid #c8cfe0;background:#f4f6fb;font-size:.93rem}
+.dive-safety-line[data-level=ok]{border-left-color:#1fa855}
+.dive-safety-line[data-level=due]{border-left-color:#e0a100;background:#fff8e6}
+.dive-safety-line[data-level=error]{border-left-color:#d4344a;background:#fdeef0}
+html[data-theme=dark] .dive-safety-line{background:#1b2140;color:#e9ecfa}
+html[data-theme=dark] .dive-safety-line[data-level=due]{background:#392f19}
+html[data-theme=dark] .dive-safety-line[data-level=error]{background:#3a1820}
+.dive-warning .dive-link-btn{display:block;margin-top:8px}
