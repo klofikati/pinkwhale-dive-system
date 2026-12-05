@@ -18,7 +18,7 @@ function ok(condition, name, detail) {
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));
       await page.goto(BASE + route);
-      const values = await page.evaluate(() => ({
+      const values = await page.evaluate((route) => ({
         helper: typeof window.PWDUI?.escapeHtml,
         escaped: window.PWDUI?.escapeHtml('<script>&"\''),
         nullValue: window.PWDUI?.escapeHtml(null),
@@ -28,6 +28,21 @@ function ok(condition, name, detail) {
       ok(values.escaped === '&lt;script&gt;&amp;&quot;&#39;', route + ' safely escapes HTML-sensitive characters', values.escaped);
       ok(values.nullValue === '', route + ' handles null values');
       ok(values.localFunctionUsesShared, route + ' delegates its legacy escape helper to shared UI');
+      const baseline = await page.evaluate(() => {
+        const ids = route => route.map(id => !!document.getElementById(id));
+        return {
+          title: document.querySelector('.hero h1')?.textContent?.trim() || '',
+          logbook: ids(['lb', 'lbnew', 'lbq', 'lblist', 'lbtoolopen', 'lbtooldlg', 'lbdlg']),
+          map: ids(['dm', 'dmadd', 'dmaddc', 'dmq', 'pm', 'pmlayer', 'dmpanel', 'dmgrid', 'dmexp', 'dmrest', 'dmdlg'])
+        };
+      });
+      if (route === '/logbook/') {
+        ok(baseline.title === 'Dive Logbook', 'logbook visual baseline retains page title');
+        ok(baseline.logbook.every(Boolean), 'logbook baseline retains primary controls and dialogs', JSON.stringify(baseline.logbook));
+      } else {
+        ok(baseline.title === 'Dive Map & Photos', 'map visual baseline retains page title');
+        ok(baseline.map.every(Boolean), 'map baseline retains map, search, album and backup controls', JSON.stringify(baseline.map));
+      }
       ok(errors.length === 0, route + ' has no JavaScript errors', errors.join('; '));
       await page.close();
     }
