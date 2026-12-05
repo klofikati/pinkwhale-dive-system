@@ -1,3 +1,11 @@
+## 5 Dec 2026 – Stage 2 started: shared UI foundation
+- Created `site/shared/dive-ui/dom.js` as a presentation-only browser module. Its first shared primitive is `PWDUI.escapeHtml()`; it owns no dive data, storage, backup or business logic.
+- The existing `/logbook/` and `/divemap/` pages now delegate their existing local `esc()` helper to the shared primitive. Their markup and generated content remain otherwise unchanged.
+- Added the shared module to the root service-worker cache and bumped the cache version to `pwc-20261205-v53.16`.
+- Added `tests/run_shared_ui.cjs` and a CI step to check script loading, escaping of HTML-sensitive characters, null handling, page errors and delegation from both existing pages.
+
+**Scope note:** this is the first low-risk shared UI slice, not yet the mountable screen extraction. Next, establish stable visual/interaction baselines and extract the logbook screen into a `mount(el, { shell })` module while preserving the existing PWC page. Then repeat for the map. Do not start a generic UI framework or alter screen behaviour just to abstract it.
+
 ## 5 Dec 2026 – Stage 1b verification complete
 - Corrected the ISO-date test's over-escaped regular expression; the production date helper was returning a valid local calendar date.
 - GitHub Actions run **#47471537123** on commit **1a0cc096055492eaaea5c5cec2ac357471b0a47a** completed successfully.
