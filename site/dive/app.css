@@ -54,3 +54,19 @@ html[data-theme=dark] .dive-placeholder h1,html[data-theme=dark] .dive-placehold
 html[data-theme=dark] .dive-profile-summary div{background:#232a4b}
 html[data-theme=dark] .dive-profile-summary span,html[data-theme=dark] .dive-settings-note{color:#c5cbe3}
 html[data-theme=dark] .dive-field select,html[data-theme=dark] .dive-unit-grid select{background:#202747;color:#e9ecfa;border-color:#3b456f}
+
+.dive-cert-list{display:grid;gap:10px;margin:10px 0 16px}
+.dive-cert-card{display:flex;align-items:flex-start;gap:12px;padding:13px;border:1px solid #e0e4ef;border-radius:12px;background:#f8f9fd}
+.dive-cert-agency{flex:0 0 auto;min-width:52px;padding:7px 8px;border-radius:9px;background:#18204a;color:#fff;text-align:center;font-size:.76rem;font-weight:800;overflow-wrap:anywhere}
+.dive-cert-details{min-width:0}
+.dive-cert-details h3{margin:0;color:var(--navy);font-size:1rem}
+.dive-cert-details p{margin:3px 0 6px;color:#606a83;font-size:.82rem;overflow-wrap:anywhere}
+.dive-cert-status{display:inline-block;padding:3px 8px;border-radius:999px;font-size:.72rem;font-weight:700}
+.dive-cert-status.self{background:#e9edf5;color:#46516c}
+.dive-cert-status.pending{background:#fff0cf;color:#755000}
+.dive-cert-empty,.dive-profile-note{font-size:.86rem;color:#606a83}
+html[data-theme=dark] .dive-cert-card{background:#202747;border-color:#3b456f}
+html[data-theme=dark] .dive-cert-details h3{color:#f0f2ff}
+html[data-theme=dark] .dive-cert-details p,html[data-theme=dark] .dive-cert-empty,html[data-theme=dark] .dive-profile-note{color:#c5cbe3}
+html[data-theme=dark] .dive-cert-status.self{background:#303a5e;color:#e3e9ff}
+html[data-theme=dark] .dive-cert-status.pending{background:#59451f;color:#ffedbb}
