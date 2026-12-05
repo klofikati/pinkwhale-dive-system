@@ -23,7 +23,7 @@ function ok(condition, name, detail) { console.log((condition ? 'PASS ' : 'FAIL 
     ok(Math.abs(v.psiToBar - 137.895) < 0.01 && v.barToBar === 200, 'F1 pressure conversion preserves psi/bar behavior');
     ok(Math.abs(v.barToPsi - 2900.76) < 0.02 && v.psiToPsi === 2000, 'F1 reverse pressure conversion is consistent');
     ok(Math.abs(v.feetFromM - 100) < 1e-9 && v.feetKeep === 100, 'F1 reverse depth conversion is consistent');
-    ok(/^\\d{4}-\\d{2}-\\d{2}$/.test(v.today), 'F2 date helper returns an ISO calendar date', v.today);
+    ok(/^\d{4}-\d{2}-\d{2}$/.test(v.today), 'F2 date helper returns an ISO calendar date', v.today);
     ok(await page.evaluate(() => typeof window.PWDCore.formats.todayISO === 'function'), 'F2 logbook loads shared format helpers');
     const map = await browser.newPage(); await map.goto(BASE + '/divemap/');
     ok(await map.evaluate(() => typeof window.PWDCore.formats.todayISO === 'function'), 'F2 map loads shared format helpers');
