@@ -74,7 +74,8 @@ async function seedLogbook(page) {
 
     await page.click('.dive-nav [data-view="map"]');
     await page.waitForSelector('#pm');
-    ok(await page.locator('#pm').count() === 1 && await page.locator('#dmadd').count() === 1, 'D4 map screen mounts inside the standalone shell');\n    ok(await page.locator('#dm #dmdlg').count() === 1, 'D4 map dialog is included inside the mounted screen root');
+    ok(await page.locator('#pm').count() === 1 && await page.locator('#dmadd').count() === 1, 'D4 map screen mounts inside the standalone shell');
+    ok(await page.locator('#dm #dmdlg').count() === 1, 'D4 map dialog is included inside the mounted screen root');
     await page.click('.dive-nav [data-view="profile"]');
     ok(await page.locator('.dive-placeholder h1').innerText() === 'My diver profile', 'D4 profile tab has a clear next-stage handoff');
     await page.click('.dive-nav [data-view="settings"]');
