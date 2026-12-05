@@ -1,3 +1,12 @@
+## 5 Dec 2026 – Dive map screen controller extracted
+- Moved the existing inline dive-map application controller into `site/shared/dive-ui/map-screen.js` and loaded it synchronously from `/divemap/` at the same point in document order.
+- Verified the extracted file is byte-for-byte identical to the pre-extraction controller on this branch. As with the logbook, this is a packaging/extraction step only; the controller still binds to its existing page DOM and is not yet a fully mountable `mount(root)` component.
+- Added the map screen module to the root service-worker cache and bumped the cache version to `pwc-20261205-v53.18`.
+- Updated the shared UI browser test to verify both external screen modules are loaded, with the existing structural screen baselines retained.
+- GitHub Actions run #47472270659 completed successfully after the logbook extraction: all seven browser suites passed, including the 10 shared UI checks, 39 photo-backup checks, 39 V6 regression checks and personal-branding checks. That run preceded the map extraction; a fresh run is required for the current head.
+
+**Next:** define and implement an explicit mount/unmount contract for the extracted screens, starting with the logbook. The current controllers still assume a single page-global DOM and should not be mounted under another shell until root scoping and lifecycle cleanup are tested.
+
 ## 5 Dec 2026 – Logbook screen controller extracted
 - Moved the existing inline logbook application controller into `site/shared/dive-ui/logbook-screen.js` and loaded it synchronously from `/logbook/` at the same point in document order.
 - Verified the extracted file is byte-for-byte identical to the pre-extraction controller on the Stage 2 branch. This is a packaging/extraction change only: it still binds to the existing page DOM and has not yet become a fully mountable `mount(root)` component.
