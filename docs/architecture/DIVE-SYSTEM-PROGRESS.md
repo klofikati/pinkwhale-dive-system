@@ -1,0 +1,48 @@
+# Dive System app (issue #20): progress log
+
+Shared log for owner, Claude and ChatGPT. Newest first. Plan: `docs/architecture/DIVE-SYSTEM-STANDALONE-PLAN.md` (PR #21).
+
+## Decisions
+- **4 Dec 2026, owner:** standalone app lives on the same origin at `https://pinkwhaleclub.com/dive/` (plan §2). Own domain only after accounts + sync work.
+- Open: integration branch (recommend V53.10 + PR #19 becomes the new `development`), app display name on phone (proposal "Pinkwhale Dive").
+
+## 4 Dec 2026 (night) – merged PR #19's new commit into this branch
+PR #19 gained `8e34d2a` (Replace restore commits logbook + photos in ONE transaction). Merged into `claude/dive-stage0-1` (merge commit, no rebase). Conflict resolved by keeping PR #19's logic and moving its new storage function `replaceAllAtomic` **verbatim** into `site/shared/dive-core/logbook-store.js` (exported as `PWDCore.logbook.replaceAllAtomic`); `lastErr` reads in the new restore code go through `LBS.lastErr()`.
+- **AUTHORITATIVE RESULT (final local run on `fc6505f`):** run_dive_core 30/30, run_photo_backup 39/39, run_v6 39/39, run_v53_9_branding 11/11 = **119 checks**. All counts in older entries below are intermediate and superseded.
+- CI: `.github/workflows/dive-system-tests.yml` runs the same four suites on every pull request, so results no longer rely only on local runs.
+
+## 4 Dec 2026 (later) – review fix on PR #22: read errors are never shown as an empty logbook
+ChatGPT review: map and safety-copy reader dropped the core's read `error`.
+- `/divemap/`: `readLogbook()` keeps the error; the page shows "Your logbook could not be read just now… Nothing was changed" (`#dmlogerr`) and shows no partial logbook dives/photos.
+- `/diver/js/core/legacy.js`: `readLogbook()` **rejects** on a read error (core path and fallback path), so no partial `raw` is ever saved as a safety copy. The safety card then shows "Could not check this device"; "Make a safety copy" reports failure.
+- New test C5 in `run_dive_core.cjs` aborts the readonly photo transaction (test-only `?pwdAbort=1` injection in the test script, nothing in the site) and checks core, map, safety reader and diver profile; plus a control run without the abort.
+- Follow-up (ChatGPT review 2): fallback reader in `legacy.js` now tested too (healthy read + aborted read), plus a check that the logbook DB stays version 1. Core header no longer claims to be the literal only opener; read-error contract written in the core.
+- _Intermediate run at that time (superseded, see the newest entry):_ run_dive_core 30/30, run_photo_backup 36/36, run_v6 39/39, run_v53_9_branding 11/11 = 116.
+- Merge order (agreed in review): PR #19 first, then this PR; or retarget the stack once the owner picks the integration branch. Never merge this PR on its own.
+
+## 4 Dec 2026 – Stage 0 + Stage 1a (branch `claude/dive-stage0-1`, stacked on PR #19)
+Baseline: `claude/project-thread-ahj8u4` @ `5c89569` (V53.10 + PR #19 photo fix).
+
+**Stage 0**
+- `site/sw.js`: `activate` now deletes only its own old versions (`pwc-2…`). Before, it deleted every cache on the origin except its own and `pwc-tiles`, which would have wiped the future `/dive/` app's offline copy. `V` → `pwc-20261204-v53.12`.
+- Test baseline repaired: `run_v6.cjs` and `run_v53_9_branding.cjs` failed on V53.10 because the V53.x role screen hides the app on first visit. Tests now pre-set a completed onboarding (`pwc_onboarding_v1`, certified diver). Branding test rewritten for the V53.10 controls (`pwbMode`, `pwbCustom`, `pwbNameIn`, `pwbA/B`, `pwbSave`, `pwbReset`; theme via shared `pwc-theme`).
+
+**Stage 1a – shared logbook data core** (map store, backup module and units come in Stage 1b)
+- New `site/shared/dive-core/logbook-store.js` (plain script, `window.PWDCore.logbook`): the storage + multi-photo block from PR #19 moved **verbatim** out of `/logbook/`, plus `readExisting()` (read-only, never creates the database, closes straight away).
+- `/logbook/` uses it for all reads/writes (aliases; behaviour unchanged).
+- `/divemap/` reads the logbook through it. It no longer creates an empty `pinkwhale-logbook` when none exists, and it now shows **every** photo of a dive (was only the cover).
+- `/diver/diver.js` and `/diver/js/core/legacy.js` (safety copy) read through it. `legacy.js` keeps its own fallback reader only if the core script failed to load.
+- No database names, versions, store layouts or backup formats changed.
+
+**Tests at the time of this entry (intermediate; the authoritative result is in the newest entry at the top)**
+| Suite | Result |
+|---|---|
+| `tests/run_dive_core.cjs` (new) | see final results above (30 / 30) |
+| `tests/run_photo_backup.cjs` | 36 / 36 |
+| `tests/run_v6.cjs` | 39 / 39 (was 4 pass, then crash) |
+| `tests/run_v53_9_branding.cjs` | 11 / 11 (was crash) |
+
+**Not done / next**
+- Stage 1b: `map-store.js`, one `backup.js` (all old formats), shared `units.js`/`dates.js`.
+- Stage 2: logbook/map UI as mountable modules. Stage 3: `/dive/` installable shell.
+- Cloudflare "Workers Builds" check fails on every branch incl. base; build log only in owner's dashboard.

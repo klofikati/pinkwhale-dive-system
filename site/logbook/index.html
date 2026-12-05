@@ -44,7 +44,7 @@ canvas.sig{border:1px dashed #9aa0c0;border-radius:10px;width:100%;max-width:340
 #lbprint{display:none}
 #lbprint table{border-collapse:collapse;width:100%;font-size:9pt}#lbprint td,#lbprint th{border:1px solid #888;padding:2px 4px;text-align:left}
 @media print{header,footer,.appbar,.hero,.donate-fab,#donate,.lbscreen,.lbdlg{display:none!important}main>*:not(.lbapp){display:none!important}.lbapp>*:not(#lbprint){display:none!important}#lbprint{display:block!important}}
-</style><link rel="stylesheet" href="/apps.css?v=1">
+</style><link rel="stylesheet" href="/apps.css?v=1"><script src="/shared/dive-core/logbook-store.js?v=1"></script>
 <div class="lbapp" id="lb">
 <div class="lbscreen">
 <a class="lbprof" href="/diver/"><span class="lbprofi">🤿</span><span><b>My diver profile</b><small>Personal details, Diver ID, certifications, health and insurance</small></span><span class="lbprofa">›</span></a>
@@ -77,66 +77,11 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 function today(){var d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 function num(v){var n=parseFloat(String(v).replace(",","."));return isNaN(n)?null:n}
 
-/* ---------- storage (IndexedDB, with in-memory fallback) ---------- */
-var idb=null,mem={db:null,photos:{}},useMem=false;
-function openDB(){return new Promise(function(res){
- try{var r=indexedDB.open("pinkwhale-logbook",1);
-  r.onupgradeneeded=function(){var d=r.result;d.createObjectStore("kv");d.createObjectStore("photos")};
-  r.onsuccess=function(){idb=r.result;res(true)};r.onerror=function(){useMem=true;res(false)};
- }catch(e){useMem=true;res(false)}})}
-function kvGet(store,key){return new Promise(function(res){
- if(useMem){res(store==="kv"?mem.db:mem.photos[key]);return}
- var t=idb.transaction(store).objectStore(store).get(key);t.onsuccess=function(){res(t.result)};t.onerror=function(){res(undefined)}})}
-/* kvPut/kvDel resolve true when the write is committed and false when it failed or was aborted (e.g. storage full).
-   Before the photo-backup fix they always resolved, so failed photo writes were invisible. */
-/* Any request error is recorded and NOT prevented, so the transaction aborts and the write resolves false.
-   (Review fix: an earlier version called preventDefault(), which let a failed request still "complete".) */
-function txDone(tx,res){var d=false,failed=false;
- tx.onerror=function(e){failed=true;var er=e&&e.target&&e.target.error;if(er)lastErr=er.name||er.message||String(er)};
- tx.oncomplete=function(){if(!d){d=true;res(!failed)}};
- tx.onabort=function(){if(!d){d=true;if(!failed||!lastErr)lastErr=(tx.error&&(tx.error.name||tx.error.message))||"aborted";res(false)}}}
-/* Remove every photo in one transaction (Replace restore, erase). */
-function clearPhotos(){return new Promise(function(res){
- if(useMem){mem.photos={};res(true);return}
- try{var tx=idb.transaction("photos","readwrite");txDone(tx,res);tx.objectStore("photos").clear()}catch(e){lastErr=e.name||String(e);res(false)}})}
-var lastErr="";
-function kvPut(store,key,val){return new Promise(function(res){
- if(useMem){if(store==="kv")mem.db=val;else mem.photos[key]=val;res(true);return}
- try{var tx=idb.transaction(store,"readwrite");txDone(tx,res);tx.objectStore(store).put(val,key)}catch(e){lastErr=e.name||String(e);res(false)}})}
-function kvDel(store,key){return new Promise(function(res){
- if(useMem){delete mem.photos[key];res(true);return}
- try{var tx=idb.transaction(store,"readwrite");txDone(tx,res);tx.objectStore(store).delete(key)}catch(e){lastErr=e.name||String(e);res(false)}})}
-/* allPhotos rejects on a read error, so a backup is never built from a partial photo list. */
-function allPhotos(){return new Promise(function(res,rej){
- if(useMem){res(JSON.parse(JSON.stringify(mem.photos)));return}
- try{var out={},tx=idb.transaction("photos"),c=tx.objectStore("photos").openCursor();
- c.onsuccess=function(){var k=c.result;if(k){out[k.key]=k.value;k.continue()}};
- tx.oncomplete=function(){res(out)};tx.onabort=function(){rej(tx.error||new Error("Photo read failed"))}}catch(e){rej(e)}})}
-/* ---------- photos: several per dive ----------
-   Store layout (same database "pinkwhale-logbook" v1, same "photos" store, no version bump):
-   photos[diveId]      = first photo (cover). Older pages, the dive map and old backups only know this key.
-   photos[diveId+"|"+n] = photo n+1 (n = 1, 2, ...). Older pages keep and back these up as plain extra keys. */
-var MAXPH=20;
-function pkey(id,i){return i?String(id)+"|"+i:String(id)}
-function diveOf(k){k=String(k);var j=k.indexOf("|");return j<0?k:k.slice(0,j)}
-function photoIdx(k){k=String(k);var j=k.indexOf("|");return j<0?0:(parseInt(k.slice(j+1),10)||0)}
-function isPhoto(v){return typeof v==="string"&&v.length>40&&/^data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=\s]+$/i.test(v.slice(0,200))}
-function groupPhotos(ph){var g={};Object.keys(ph).forEach(function(k){var id=diveOf(k);(g[id]=g[id]||[]).push([photoIdx(k),k])});
- Object.keys(g).forEach(function(id){g[id]=g[id].sort(function(a,b){return a[0]-b[0]}).map(function(x){return ph[x[1]]})});return g}
-/* Rejects when the photos cannot be read, so callers never mistake a failed read for "no photos". */
-function getDivePhotos(id){id=String(id);return new Promise(function(res,rej){
- if(useMem){var o={};Object.keys(mem.photos).forEach(function(k){if(diveOf(k)===id)o[k]=mem.photos[k]});res(groupPhotos(o)[id]||[]);return}
- try{var o={},tx=idb.transaction("photos"),st=tx.objectStore("photos"),g=st.get(id);g.onsuccess=function(){if(g.result!=null)o[id]=g.result};
-  var c=st.openCursor(IDBKeyRange.bound(id+"|",id+"|\uffff"));c.onsuccess=function(){var k=c.result;if(k){o[k.key]=k.value;k.continue()}};
-  tx.oncomplete=function(){res(groupPhotos(o)[id]||[])};tx.onabort=function(){rej(tx.error||new Error("Photo read aborted"))}}catch(e){rej(e)}})}
-/* Replace all photos of one dive in ONE transaction, then read them back and compare.
-   Resolves {ok:true} only when every photo is stored byte-for-byte. */
-function setDivePhotos(id,arr){id=String(id);arr=(arr||[]).filter(isPhoto);return new Promise(function(res){
- if(useMem){Object.keys(mem.photos).forEach(function(k){if(diveOf(k)===id)delete mem.photos[k]});arr.forEach(function(p,i){mem.photos[pkey(id,i)]=p});res(true);return}
- try{var tx=idb.transaction("photos","readwrite"),st=tx.objectStore("photos");txDone(tx,res);
-  st.delete(id);st.delete(IDBKeyRange.bound(id+"|",id+"|\uffff"));arr.forEach(function(p,i){st.put(p,pkey(id,i))})}catch(e){lastErr=e.name||String(e);res(false)}
- }).then(function(ok){if(!ok)return {ok:false,err:lastErr||"write failed"};
-  return getDivePhotos(id).then(function(back){var same=back.length===arr.length&&back.every(function(p,i){return p===arr[i]});return same?{ok:true}:{ok:false,err:"read-back check failed"}},function(e){return {ok:false,err:"read-back failed: "+((e&&(e.name||e.message))||e)}})})}
+/* ---------- storage: shared dive core (/shared/dive-core/logbook-store.js) ---------- */
+var LBS=window.PWDCore.logbook;
+var openDB=LBS.openDB,kvGet=LBS.kvGet,kvPut=LBS.kvPut,kvDel=LBS.kvDel,clearPhotos=LBS.clearPhotos,allPhotos=LBS.allPhotos,
+ getDivePhotos=LBS.getDivePhotos,setDivePhotos=LBS.setDivePhotos,pkey=LBS.pkey,diveOf=LBS.diveOf,photoIdx=LBS.photoIdx,
+ isPhoto=LBS.isPhoto,groupPhotos=LBS.groupPhotos,MAXPH=LBS.MAXPH,replaceAllAtomic=LBS.replaceAllAtomic;
 
 /* ---------- data ---------- */
 var DB=null;
@@ -321,7 +266,7 @@ function openForm(d,asNew){
   var i=DB.dives.findIndex(function(x){return x.id===d.id});if(i>-1)DB.dives[i]=d;else DB.dives.push(d);
   var phErr=null;
   phBusy.catch(function(){}).then(function(){return phDirty&&!phLoadErr?setDivePhotos(d.id,curPhotos):{ok:true}}).then(function(r){if(!r.ok)phErr=r.err;return save()}).then(function(ok){$("lbdlg").close();renderAll();
-   if(phErr||!ok)alert((ok?"The dive was saved, but its photos could NOT be stored on this device ("+phErr+"). ":"This dive could NOT be saved on this device ("+lastErr+"). ")+"Free some storage space and try again.");else savedDlg(d)});
+   if(phErr||!ok)alert((ok?"The dive was saved, but its photos could NOT be stored on this device ("+phErr+"). ":"This dive could NOT be saved on this device ("+LBS.lastErr()+"). ")+"Free some storage space and try again.");else savedDlg(d)});
  };
  addMics();$("lbdlg").showModal();
 }
@@ -420,7 +365,7 @@ function restoreBackup(data,A,replace){
    if(i<0){DB.dives.push(d);R.added++;fileWins[d.id]=1}else if((d.updated||"")>(DB.dives[i].updated||"")){DB.dives[i]=d;R.updated++;fileWins[d.id]=1}else R.keptHere++});
   if(!replace&&data.settings){var s=data.settings,me=DB.settings;if(!me.name)me.name=s.name||"";if(!me.cert)me.cert=s.cert||"";if(!me.certNo)me.certNo=s.certNo||"";if(!me.priorDives)me.priorDives=s.priorDives||0;if(!me.priorHours)me.priorHours=s.priorHours||0}
   /* dives first, so a photo is never stored for a dive that is not saved */
-  return save(false).then(function(ok){if(!ok){DB=JSON.parse(before);throw new Error("The dives could not be saved on this device ("+lastErr+"). Nothing was changed.")}
+  return save(false).then(function(ok){if(!ok){DB=JSON.parse(before);throw new Error("The dives could not be saved on this device ("+LBS.lastErr()+"). Nothing was changed.")}
    var ids=Object.keys(A.groups);
    return ids.reduce(function(p,id){return p.then(function(){var fromFile=A.groups[id];
     return getDivePhotos(id).catch(function(e){return {readErr:(e&&(e.name||e.message))||"read failed"}}).then(function(here){
@@ -433,19 +378,13 @@ function restoreBackup(data,A,replace){
      if(same)return;
      return setDivePhotos(id,merged).then(function(r){if(r.ok)R.phSaved+=fresh;else{R.phFailed+=fresh;R.errs.push("dive "+id+": "+r.err)}})})})},Promise.resolve())});
  }).then(function(){return finishRestore(R)})}
-/* Replace: the new logbook record and ALL photo changes go in ONE IndexedDB transaction over "kv" and "photos",
-   so they commit together or not at all. The page's in-memory logbook changes only after the commit. */
-function replaceAllAtomic(newDB,groups){return new Promise(function(res){
- if(useMem){mem.db=newDB;mem.photos={};Object.keys(groups).forEach(function(id){groups[id].forEach(function(p,i){mem.photos[pkey(id,i)]=p})});res(true);return}
- try{var tx=idb.transaction(["kv","photos"],"readwrite");txDone(tx,res);var ps=tx.objectStore("photos");ps.clear();
-  Object.keys(groups).forEach(function(id){groups[id].forEach(function(p,i){ps.put(p,pkey(id,i))})});
-  tx.objectStore("kv").put(newDB,"db")}catch(e){lastErr=e.name||String(e);res(false)}})}
+/* replaceAllAtomic (one transaction over "kv" + "photos") lives in the shared core: LBS.replaceAllAtomic. */
 function replaceRestore(data,A,R,incoming){
  var nd=defaults();nd.settings=Object.assign(defaults().settings,data.settings||{});
  incoming.forEach(function(d){R.dives++;var i=nd.dives.findIndex(function(x){return x.id===d.id});
   if(i<0){nd.dives.push(d);R.added++}else if((d.updated||"")>(nd.dives[i].updated||""))nd.dives[i]=d});
  return replaceAllAtomic(nd,A.groups).then(function(ok){
-  if(!ok)throw new Error("Replace stopped: the new logbook could not be saved ("+lastErr+"). Nothing was changed: your dives and photos are as before.");
+  if(!ok)throw new Error("Replace stopped: the new logbook could not be saved ("+LBS.lastErr()+"). Nothing was changed: your dives and photos are as before.");
   DB=nd;Object.keys(A.groups).forEach(function(id){R.phSaved+=A.groups[id].length});
   return allPhotos().then(function(now){var want=0,got=Object.keys(now).length;Object.keys(A.groups).forEach(function(id){want+=A.groups[id].length});
    var g=groupPhotos(now),same=got===want&&Object.keys(A.groups).every(function(id){var a=A.groups[id],b=g[id]||[];return a.length===b.length&&a.every(function(x,i){return x===b[i]})});
@@ -503,7 +442,7 @@ $("lbset").onclick=function(){
  var f=$("lbsetform");$("lbsetc").onclick=function(){$("lbsetdlg").close()};
  $("lbsetsave").onclick=function(){["name","cert","certNo"].forEach(function(k){s[k]=f.elements[k].value});s.priorDives=parseInt(f.elements.priorDives.value,10)||0;s.priorHours=num(f.elements.priorHours.value)||0;
   s.units={depth:f.elements.depth.value,press:f.elements.press.value,temp:f.elements.temp.value,weight:f.elements.weight.value};save(false).then(function(){$("lbsetdlg").close();renderAll()})};
- $("lbwipe").onclick=function(){if(confirm("Erase ALL dives, photos and settings from this device? Make a backup first!")&&confirm("Really erase everything?")){clearPhotos().then(function(ok){if(!ok)throw new Error(lastErr)}).then(function(){DB=defaults();return save(false)}).then(function(){$("lbsetdlg").close();renderAll()}).catch(function(e){alert("Erase stopped: the photos could not be removed ("+(e&&e.message)+"). Nothing was erased.")})}};
+ $("lbwipe").onclick=function(){if(confirm("Erase ALL dives, photos and settings from this device? Make a backup first!")&&confirm("Really erase everything?")){clearPhotos().then(function(ok){if(!ok)throw new Error(LBS.lastErr())}).then(function(){DB=defaults();return save(false)}).then(function(){$("lbsetdlg").close();renderAll()}).catch(function(e){alert("Erase stopped: the photos could not be removed ("+(e&&e.message)+"). Nothing was erased.")})}};
  $("lbsetdlg").showModal();
 };
 
@@ -521,7 +460,7 @@ function showInstall(){
 openDB().then(function(){return kvGet("kv","db")}).then(function(d){
  DB=d&&d.app==="pinkwhale-logbook"?d:defaults();
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
- if(useMem)$("lbbackwarn").innerHTML='<div class="lbwarn">Your browser blocks storage here (private mode?). Dives will be lost when you close the page. Use Back up before leaving.</div>';
+ if(LBS.usingMemory())$("lbbackwarn").innerHTML='<div class="lbwarn">Your browser blocks storage here (private mode?). Dives will be lost when you close the page. Use Back up before leaving.</div>';
  showInstall();renderAll();
  try{if(!DB.dives.length&&!DB.settings.welcomed&&!new URLSearchParams(location.search).get("do")){var wd=$("lbwelcome"),lg=(navigator.language||"en-US").toUpperCase(),imp=/-(US|GB|LR|MM)$/.test(lg)||lg==="EN";
   var pre=wd.querySelector('[data-wu="'+(imp?"imperial":"metric")+'"]');if(pre)pre.style.outline="3px solid #1fa855";

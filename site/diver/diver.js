@@ -36,23 +36,14 @@ function readExistingLogbook(){
  const sub=document.getElementById('logbookSyncStatus');
  function unavailable(message){setLbHint(false);status.textContent=message;metrics.innerHTML='';sub.textContent='No live logbook data';}
  if(!('indexedDB' in window)){unavailable('This browser does not support local database access. Your logbook remains available separately.');return;}
- // Do not call indexedDB.open() unless the database already exists: opening a missing
- // database would create an empty DB without the logbook's required object stores.
- if(typeof indexedDB.databases!=='function'){unavailable('This browser cannot safely check whether a logbook database already exists. Open the logbook separately; no data was changed.');return;}
- indexedDB.databases().then(list=>{
-  if(!list.some(x=>x.name==='pinkwhale-logbook')){unavailable('No Pinkwhale logbook database was found on this browser and website address. If you have used the logbook on another domain or device, its data is stored separately.');return;}
-  return new Promise((resolve,reject)=>{
-   const req=indexedDB.open('pinkwhale-logbook');
-   req.onsuccess=()=>{const db=req.result;try{
-    if(!db.objectStoreNames.contains('kv')){db.close();reject(new Error('Expected logbook store is missing'));return;}
-    const tx=db.transaction(['kv'],'readonly');const get=tx.objectStore('kv').get('db');
-    get.onsuccess=()=>{const record=get.result;db.close();resolve(record&&record.app==='pinkwhale-logbook'?record:null)};
-    get.onerror=()=>{db.close();reject(new Error('Could not read logbook data'))};
-   }catch(e){db.close();reject(e)}};
-   req.onerror=()=>reject(req.error||new Error('Could not open logbook database'));
-   req.onupgradeneeded=()=>{req.transaction.abort();reject(new Error('Logbook database unexpectedly required an upgrade; no changes made'))};
-  });
- }).then(record=>{
+ // Read through the shared dive core (/shared/dive-core/logbook-store.js): read-only, never creates the database.
+ if(!window.PWDCore||!window.PWDCore.logbook){unavailable('The logbook reader did not load. Open the logbook separately; no data was changed.');return;}
+ window.PWDCore.logbook.readExisting().then(r=>{
+  if(!r.exists){if(r.error)throw new Error(r.error);unavailable('No Pinkwhale logbook database was found on this browser and website address. If you have used the logbook on another domain or device, its data is stored separately.');return undefined;}
+  if(r.error)throw new Error(r.error);
+  return r.record;
+  }).then(record=>{
+  if(record===undefined)return;
   if(!record){unavailable('The logbook database exists, but no valid Pinkwhale dive records were found. Open the logbook to check it.');return;}
   const dives=Array.isArray(record.dives)?record.dives:[],settings=record.settings||{};
   const priorDives=Number(settings.priorDives)||0,priorHours=Number(settings.priorHours)||0;

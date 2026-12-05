@@ -10,6 +10,7 @@ const FX = f => path.join(__dirname, 'fixtures', f);
 const OUT = path.join(ROOT, 'test-output');
 fs.mkdirSync(OUT, { recursive: true });
 const PORT = 8768, BASE = `http://localhost:${PORT}`;
+const seedOnboarding = c => c.addInitScript(() => { try { if (!localStorage.getItem('pwc_onboarding_v1')) localStorage.setItem('pwc_onboarding_v1', JSON.stringify({ onboardingComplete: true, primaryRole: 'certified_diver', roles: ['certified_diver'] })); } catch (e) {} }); // V53.x shows a role screen first; these tests cover the app behind it
 let pass = 0, fail = 0; const results = [];
 const ok = (c, n, x) => { console.log((c?'PASS ':'FAIL ')+n+(c||!x?'':' :: '+x)); if (c) { pass++; results.push('PASS ' + n); } else { fail++; results.push('FAIL ' + n + (x ? ' :: ' + x : '')); } };
 
@@ -37,7 +38,7 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '-d', path.join(ROOT, 'site')], { stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));
   const browser = await chromium.launch();
-  const ctxOf = async o => { const c = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'block', ...(o || {}) }); c.setDefaultTimeout(15000); return c; };
+  const ctxOf = async o => { const c = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'block', ...(o || {}) }); c.setDefaultTimeout(15000); await seedOnboarding(c); return c; };
   try {
     // T1 empty device
     { const c = await ctxOf(); const p = await c.newPage(); const errs = errsOf(p);
@@ -119,7 +120,7 @@ const errsOf = page => { const e = []; page.on('pageerror', x => e.push(String(x
     }
 
     // T6 offline
-    { const c = await browser.newContext({ serviceWorkers: 'allow' }); const p = await c.newPage();
+    { const c = await browser.newContext({ serviceWorkers: 'allow' }); await seedOnboarding(c); const p = await c.newPage();
       await p.goto(BASE + '/diver/'); await p.evaluate(async () => { await navigator.serviceWorker.ready; }); await p.waitForTimeout(1500);
       await p.reload(); await p.waitForTimeout(800); await c.setOffline(true); await p.reload();
       ok(await p.waitForSelector('#safetyCard .card-title', { timeout: 6000 }).then(() => true).catch(() => false), 'T6 Diver page and safety card work offline');

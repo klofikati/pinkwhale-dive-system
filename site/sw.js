@@ -1,12 +1,13 @@
 /* Pinkwhale Club service worker. Network first for pages (so updates show at once), cached copy when offline. */
-const V = 'pwc-20261204-v53.11';
-const CORE = ['/v53/', '/', '/book/', '/logbook/', '/style.css', '/slides.js', '/img/whale-logo.png', '/icons/icon-192.png', '/offline/', '/divemap/', '/data/dive-sites.json', '/diver/', '/diver/diver.css?v=7', '/diver/onboarding.js?v=3', '/diver/centre-operations.js?v=1', '/diver/centre-operations.css?v=1', '/diver/centre-pricing.js?v=1', '/diver/centre-pricing.css?v=1', '/diver/brand.css?v=2', '/diver/dates.js?v=1', '/diver/theme.css?v=2', '/apps.css?v=1', '/diver/avatar.js?v=1', '/diver/media.js?v=1', '/diver/ocr.js?v=1', '/diver/diver.js?v=11', '/diver/branding.js?v=1', '/diver/branding.css?v=1', '/diver/js/safety.js?v=7', '/diver/js/core/db.js', '/diver/js/core/legacy.js', '/diver/js/core/snapshot.js', '/diver/js/core/ui.js', '/dive-centre/', '/dive-centre/centre.css?v=6c3', '/dive-centre/centre.js?v=6c3', '/dive-centre/rules.js?v=6c3', '/dive-centre/store.js?v=6c3'];
+const V = 'pwc-20261204-v53.12';
+const CORE = ['/v53/', '/', '/book/', '/logbook/', '/style.css', '/slides.js', '/img/whale-logo.png', '/icons/icon-192.png', '/offline/', '/divemap/', '/data/dive-sites.json', '/diver/', '/diver/diver.css?v=7', '/diver/onboarding.js?v=3', '/diver/centre-operations.js?v=1', '/diver/centre-operations.css?v=1', '/diver/centre-pricing.js?v=1', '/diver/centre-pricing.css?v=1', '/diver/brand.css?v=2', '/diver/dates.js?v=1', '/diver/theme.css?v=2', '/apps.css?v=1', '/diver/avatar.js?v=1', '/diver/media.js?v=1', '/diver/ocr.js?v=1', '/diver/diver.js?v=12', '/shared/dive-core/logbook-store.js?v=1', '/diver/branding.js?v=1', '/diver/branding.css?v=1', '/diver/js/safety.js?v=7', '/diver/js/core/db.js', '/diver/js/core/legacy.js', '/diver/js/core/snapshot.js', '/diver/js/core/ui.js', '/dive-centre/', '/dive-centre/centre.css?v=6c3', '/dive-centre/centre.js?v=6c3', '/dive-centre/rules.js?v=6c3', '/dive-centre/store.js?v=6c3'];
 const TILES = 'pwc-tiles';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
+/* Delete only this worker's own older versions (pwc-2…). Other caches on the origin (pwc-tiles, the /dive/ app's pwds-…) are left alone. */
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== TILES).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('pwc-2') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const r = e.request;
