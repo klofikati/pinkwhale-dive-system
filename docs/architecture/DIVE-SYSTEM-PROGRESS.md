@@ -1,3 +1,41 @@
+## 5 Dec 2026 – Shared screen lifecycle primitive
+- Extended `site/shared/dive-ui/dom.js` with `PWDUI.createScope(root)`: root-scoped `byId()`, tracked event `listen()`, and idempotent `destroy()` cleanup.
+- This establishes a small lifecycle contract for future mountable screen controllers without yet changing the extracted logbook/map controllers. Existing pages continue using their established DOM bindings.
+- Added browser tests for root-scoped lookup, listener registration, listener removal on destroy, and safe behavior after destroy.
+- Bumped the root service-worker cache to `pwc-20261205-v53.19`.
+
+## 5 Dec 2026 – Dive map screen controller extracted
+- Moved the existing inline dive-map application controller into `site/shared/dive-ui/map-screen.js` and loaded it synchronously from `/divemap/` at the same point in document order.
+- Verified the extracted file is byte-for-byte identical to the pre-extraction controller on this branch. As with the logbook, this is a packaging/extraction step only; the controller still binds to its existing page DOM and is not yet a fully mountable `mount(root)` component.
+- Added the map screen module to the root service-worker cache and bumped the cache version to `pwc-20261205-v53.18`.
+- Updated the shared UI browser test to verify both external screen modules are loaded, with the existing structural screen baselines retained.
+- GitHub Actions run #47472270659 completed successfully after the logbook extraction: all seven browser suites passed, including the 10 shared UI checks, 39 photo-backup checks, 39 V6 regression checks and personal-branding checks. That run preceded the map extraction; a fresh run is required for the current head.
+
+**Next:** define and implement an explicit mount/unmount contract for the extracted screens, starting with the logbook. The current controllers still assume a single page-global DOM and should not be mounted under another shell until root scoping and lifecycle cleanup are tested.
+
+## 5 Dec 2026 – Logbook screen controller extracted
+- Moved the existing inline logbook application controller into `site/shared/dive-ui/logbook-screen.js` and loaded it synchronously from `/logbook/` at the same point in document order.
+- Verified the extracted file is byte-for-byte identical to the pre-extraction controller on the Stage 2 branch. This is a packaging/extraction change only: it still binds to the existing page DOM and has not yet become a fully mountable `mount(root)` component.
+- The logbook page continues to load `dom.js` first, so its local `esc()` delegates to the shared safe HTML helper.
+- Added the screen module to the service-worker cache and bumped the cache version to `pwc-20261205-v53.17`.
+- Updated the shared UI browser test to verify that the logbook screen module is loaded; retained the logbook/map structural baselines.
+- A fresh CI run is required for this extraction. Do not infer test success from the earlier run, which covered the inline-script version.
+
+**Next:** make the controller explicitly mountable by passing a root element and scoping DOM queries to that root. Do this in a follow-up slice with tests for one mounted instance and no global DOM assumptions; only then can the same logbook screen be mounted under the standalone `/dive/` shell.
+
+## 5 Dec 2026 – Stage 2 UI compatibility baselines
+- Extended `tests/run_shared_ui.cjs` to lock in the essential existing screen structure before any larger UI extraction: logbook title, primary dive/search/list controls and dialogs; map title, add-site/add-centre controls, search, map surface, details panel, album and backup controls.
+- These are structural/interaction baselines, not pixel-perfect screenshot snapshots. They protect the core user-facing affordances while avoiding brittle screenshot diffs across browser/font rendering.
+- The baseline additions are on the Stage 2 branch and require a fresh CI run; the earlier run covers the initial shared helper only.
+
+## 5 Dec 2026 – Stage 2 started: shared UI foundation
+- Created `site/shared/dive-ui/dom.js` as a presentation-only browser module. Its first shared primitive is `PWDUI.escapeHtml()`; it owns no dive data, storage, backup or business logic.
+- The existing `/logbook/` and `/divemap/` pages now delegate their existing local `esc()` helper to the shared primitive. Their markup and generated content remain otherwise unchanged.
+- Added the shared module to the root service-worker cache and bumped the cache version to `pwc-20261205-v53.16`.
+- Added `tests/run_shared_ui.cjs` and a CI step to check script loading, escaping of HTML-sensitive characters, null handling, page errors and delegation from both existing pages.
+
+**Scope note:** this is the first low-risk shared UI slice, not yet the mountable screen extraction. Next, establish stable visual/interaction baselines and extract the logbook screen into a `mount(el, { shell })` module while preserving the existing PWC page. Then repeat for the map. Do not start a generic UI framework or alter screen behaviour just to abstract it.
+
 ## 5 Dec 2026 – Stage 1b verification complete
 - Corrected the ISO-date test's over-escaped regular expression; the production date helper was returning a valid local calendar date.
 - GitHub Actions run **#47471537123** on commit **1a0cc096055492eaaea5c5cec2ac357471b0a47a** completed successfully.
