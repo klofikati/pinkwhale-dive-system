@@ -21,10 +21,12 @@ function ok(condition, name, detail) {
       const values = await page.evaluate((route) => ({
         helper: typeof window.PWDUI?.escapeHtml,
         scopeHelper: typeof window.PWDUI?.createScope,
+        mountLogbook: typeof window.PWDUI?.mountLogbook,
+        mountMap: typeof window.PWDUI?.mountMap,
         escaped: window.PWDUI?.escapeHtml('<script>&"\''),
         nullValue: window.PWDUI?.escapeHtml(null),
-        logbookScreenModule: [...document.scripts].some(s => s.src.includes('/shared/dive-ui/logbook-screen.js?v=1')),
-        mapScreenModule: [...document.scripts].some(s => s.src.includes('/shared/dive-ui/map-screen.js?v=1'))
+        logbookScreenModule: [...document.scripts].some(s => s.src.includes('/shared/dive-ui/logbook-screen.js?v=2')),
+        mapScreenModule: [...document.scripts].some(s => s.src.includes('/shared/dive-ui/map-screen.js?v=2'))
       }));
       ok(values.helper === 'function', route + ' loads shared UI module');
       ok(values.escaped === '&lt;script&gt;&amp;&quot;&#39;', route + ' safely escapes HTML-sensitive characters', values.escaped);
@@ -32,12 +34,12 @@ function ok(condition, name, detail) {
       ok(values.scopeHelper === 'function', route + ' loads the shared screen-scope helper');
       const scopeResult = await page.evaluate(() => {
         const root = document.createElement('div'), child = document.createElement('button');
-        child.id = 'scope-test-button'; root.appendChild(child); document.body.appendChild(root);
+        root.id = 'scope-test-root'; child.id = 'scope-test-button'; root.appendChild(child); document.body.appendChild(root);
         const scope = window.PWDUI.createScope(root);
         let calls = 0;
         const handler = () => calls++;
         scope.listen(child, 'click', handler);
-        const found = scope.byId('scope-test-button') === child;
+        const found = scope.byId('scope-test-button') === child && scope.byId('scope-test-root') === root;
         child.click();
         scope.destroy();
         child.click();
@@ -47,8 +49,42 @@ function ok(condition, name, detail) {
       });
       ok(scopeResult.found, route + ' scope finds elements only within its root');
       ok(scopeResult.calls === 1 && scopeResult.afterDestroy, route + ' scope removes listeners on destroy');
-      if (route === '/logbook/') ok(values.logbookScreenModule, route + ' loads the extracted screen module');
-      else ok(values.mapScreenModule, route + ' loads the extracted screen module');
+      if (route === '/logbook/') {
+        ok(values.logbookScreenModule, route + ' loads the extracted screen module');
+        ok(values.mountLogbook === 'function', route + ' exposes mountLogbook(root)');
+        const mountResult = await page.evaluate(() => {
+          const active = window.PWDUI.activeLogbook;
+          if (!active || typeof active.destroy !== 'function') return { active: false };
+          active.destroy();
+          const event = new Event('beforeinstallprompt', { cancelable: true });
+          window.dispatchEvent(event);
+          const listenerRemoved = !event.defaultPrevented && active.isDestroyed();
+          const next = window.PWDUI.mountLogbook(document.getElementById('lb'));
+          const remountWorks = !!next && !next.isDestroyed();
+          next.destroy();
+          return { active: true, listenerRemoved, remountWorks, remountDestroyed: next.isDestroyed() };
+        });
+        ok(mountResult.active, route + ' auto-mounts the existing page root');
+        ok(mountResult.listenerRemoved, route + ' unmount removes global install listener');
+        ok(mountResult.remountWorks && mountResult.remountDestroyed, route + ' supports mount and unmount on the same root');
+      }
+      else {
+        ok(values.mapScreenModule, route + ' loads the extracted screen module');
+        ok(values.mountMap === 'function', route + ' exposes mountMap(root)');
+        const mountResult = await page.evaluate(() => {
+          const active = window.PWDUI.activeMap;
+          if (!active || typeof active.destroy !== 'function') return { active: false };
+          active.destroy();
+          const destroyed = active.isDestroyed();
+          const next = window.PWDUI.mountMap(document.getElementById('dm'));
+          const remountWorks = !!next && !next.isDestroyed();
+          next.destroy();
+          return { active: true, destroyed, remountWorks, remountDestroyed: next.isDestroyed() };
+        });
+        ok(mountResult.active, route + ' auto-mounts the existing map root');
+        ok(mountResult.destroyed, route + ' exposes map unmount state');
+        ok(mountResult.remountWorks && mountResult.remountDestroyed, route + ' supports map mount and unmount on the same root');
+      }
       const baseline = await page.evaluate(() => {
         const ids = route => route.map(id => !!document.getElementById(id));
         return {

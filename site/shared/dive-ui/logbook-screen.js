@@ -1,6 +1,9 @@
 (function(){
 "use strict";
-var $=function(i){return document.getElementById(i)};
+function mountLogbook(root){
+ if(!root||!root.querySelector)throw new TypeError("Logbook root element required");
+ var scope=window.PWDUI.createScope(root);
+ var $=function(i){return scope.byId(i)};
 function esc(s){return window.PWDUI.escapeHtml(s)}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function today(){var d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
@@ -97,7 +100,7 @@ function renderAll(){renderStats();renderWarn();renderList();selUi()}
 /* ---------- dive form ---------- */
 var idPhoto=null;
 function identHtml(p){idPhoto=p;return '<div class="lbnote" style="margin:.5rem 0"><b>Not sure what animal this is?</b><br><span style="font-size:.88rem">Tap <b>Identify</b> and pick Seek, iNaturalist or Google Lens from the list. They are free. Results can be wrong, so treat them as a hint. When you are done, come back here with the back button or your app switcher.</span><div style="margin-top:.4rem"><button class="lbb sm" type="button" data-lbid="share">Identify (share photo)</button> <a class="lbb grey sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://www.inaturalist.org/pages/seek_app">Seek app</a> <a class="lbb grey sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://lens.google.com/">Google Lens</a></div></div>'}
-document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-lbid]");if(!b||!idPhoto)return;
+scope.listen(document,"click",function(e){var b=e.target.closest&&e.target.closest("[data-lbid]");if(!b||!idPhoto)return;
  fetch(idPhoto).then(function(r){return r.blob()}).then(function(bl){var file=new File([bl],"dive-photo.jpg",{type:"image/jpeg"});
   if(navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file],title:"Dive photo"}).catch(function(){});
   var u=URL.createObjectURL(bl),l=document.createElement("a");l.href=u;l.download="dive-photo.jpg";document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove()},500)})});
@@ -156,11 +159,11 @@ function openForm(d,asNew){
  function showPhotos(){var a=curPhotos||[];$("lbphwrap").innerHTML=a.length?'<div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.4rem">'+a.map(function(p,i){return '<figure style="margin:0;text-align:center"><img src="'+p+'" alt="Dive photo '+(i+1)+'" style="width:110px;height:110px;object-fit:cover;border-radius:10px;display:block"><button class="lbb grey sm" type="button" data-phrm="'+i+'" style="margin-top:.25rem">Remove</button></figure>'}).join("")+'</div>'+identHtml(a[0]):"";$("lbphmsg").textContent=a.length?a.length+" photo"+(a.length>1?"s":""):""}
  // dive-site autocomplete + map position
  (function(){var si=f.elements.site;if(!si)return;si.setAttribute("list","lbsites");si.setAttribute("autocomplete","off");
-  var dl=document.getElementById("lbsites");if(!dl){dl=document.createElement("datalist");dl.id="lbsites";document.body.appendChild(dl)}
+  var dl=$("lbsites");if(!dl){dl=document.createElement("datalist");dl.id="lbsites";root.appendChild(dl)}
   var hint=document.createElement("div");hint.style.cssText="font-size:.78rem;color:#555;margin:.3rem 0";
   hint.innerHTML='Start typing to pick from the world dive-site list, or fill in latitude and longitude yourself. <button class="lbb grey sm" type="button" id="lbgps">Use my location</button> <a href="/divemap/" target="_blank">Open the map</a>';
   var lonw=f.elements.lon.closest("div");lonw.parentNode.insertBefore(hint,lonw.nextSibling);
-  document.getElementById("lbgps").onclick=function(){if(!navigator.geolocation){alert("Location is not available on this device.");return}navigator.geolocation.getCurrentPosition(function(p){f.elements.lat.value=p.coords.latitude.toFixed(5);f.elements.lon.value=p.coords.longitude.toFixed(5)},function(){alert("Could not get your location. You can type the numbers instead.")},{timeout:15000})};
+  $("lbgps").onclick=function(){if(!navigator.geolocation){alert("Location is not available on this device.");return}navigator.geolocation.getCurrentPosition(function(p){f.elements.lat.value=p.coords.latitude.toFixed(5);f.elements.lon.value=p.coords.longitude.toFixed(5)},function(){alert("Could not get your location. You can type the numbers instead.")},{timeout:15000})};
   function fill(list){dl.innerHTML=list.map(function(x){return '<option value="'+esc(x.n)+'">'+esc(x.c)+'</option>'}).join("");
    si.addEventListener("change",function(){var m=list.filter(function(x){return x.n===si.value})[0];if(!m)return;if(!f.elements.loc.value)f.elements.loc.value=m.c;if(!f.elements.lat.value){f.elements.lat.value=m.la;f.elements.lon.value=m.lo}})}
   if(window.__PWSITES)fill(window.__PWSITES);else fetch("/data/dive-sites.json").then(function(r){return r.json()}).then(function(j){window.__PWSITES=j;fill(j)}).catch(function(){})})();
@@ -201,7 +204,7 @@ function openForm(d,asNew){
 }
 
 function savedDlg(d){
- var dl=$("lbsaved");if(!dl){dl=document.createElement("dialog");dl.id="lbsaved";dl.className="lbdlg";document.body.appendChild(dl)}
+ var dl=$("lbsaved");if(!dl){dl=document.createElement("dialog");dl.id="lbsaved";dl.className="lbdlg";root.appendChild(dl)}
  var one=function(fn){SEL={};SEL[d.id]=1;try{fn()}finally{SEL={};selUi()}};
  dl.innerHTML='<div style="padding:1.1rem 1.2rem"><h2 style="margin:.1rem 0 .4rem">&#10003; Dive saved</h2><p class="lbmini" style="font-size:.95rem">#'+esc(d.n)+' &middot; '+esc(d.site||"Dive")+'. Want to keep a copy?</p><div style="display:flex;flex-direction:column;gap:.5rem;margin-top:.8rem"><button class="lbb green" type="button" id="svbk">&#128190; Refresh my backup</button><button class="lbb" type="button" id="svcsv">Export this dive (CSV)</button><button class="lbb" type="button" id="svprt">Print this dive</button><button class="lbb grey" type="button" id="svok">Done</button></div></div>';
  dl.showModal();
@@ -244,7 +247,7 @@ $("lbq").oninput=renderList;
 /* ---------- backup / restore / csv / print ---------- */
 function stamp(){return new Date().toISOString().slice(0,10)}
 function mb(n){return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"}
-function infoDlg(html){var dl=$("lbinfo");if(!dl){dl=document.createElement("dialog");dl.id="lbinfo";dl.className="lbdlg";document.body.appendChild(dl)}
+function infoDlg(html){var dl=$("lbinfo");if(!dl){dl=document.createElement("dialog");dl.id="lbinfo";dl.className="lbdlg";root.appendChild(dl)}
  dl.innerHTML='<div style="padding:1.1rem 1.2rem">'+html+'<div class="lbfoot"><button class="lbb grey" type="button" id="lbinfook">OK</button></div></div>';$("lbinfook").onclick=function(){dl.close()};if(!dl.open)dl.showModal()}
 function buildBackup(ph){
  var ids={},good={},bad=[],orphan=0;DB.dives.forEach(function(d){ids[String(d.id)]=1});
@@ -378,7 +381,7 @@ $("lbset").onclick=function(){
 /* ---------- install hint ---------- */
 var standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone;
 var deferred=null;
-addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferred=e;showInstall()});
+scope.listen(window,"beforeinstallprompt",function(e){e.preventDefault();deferred=e;showInstall()});
 function showInstall(){
  if(standalone)return;var ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
  $("lbinstall").innerHTML='<div class="lbnote">📲 <b>Install this as an app.</b> '+(ios?'In Safari tap <b>Share</b>, then <b>Add to Home Screen</b>.':(deferred?'<button class="lbb pink sm" type="button" id="lbinst">Install</button>':'In your browser menu choose <b>Install app</b> or <b>Add to Home screen</b>.'))+'</div>';
@@ -387,6 +390,7 @@ function showInstall(){
 
 /* ---------- start ---------- */
 openDB().then(function(){return kvGet("kv","db")}).then(function(d){
+ if(scope.isDestroyed())return;
  DB=d&&d.app==="pinkwhale-logbook"?d:defaults();
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
  if(LBS.usingMemory())$("lbbackwarn").innerHTML='<div class="lbwarn">Your browser blocks storage here (private mode?). Dives will be lost when you close the page. Use Back up before leaving.</div>';
@@ -398,4 +402,9 @@ openDB().then(function(){return kvGet("kv","db")}).then(function(d){
  try{var dd=new URLSearchParams(location.search).get("do");if(dd){var m={backup:"lbexp",restore:"lbimp",csv:"lbcsv",print:"lbprt",select:"lbsel",settings:"lbset"}[dd];if(m){history.replaceState(null,"",location.pathname);openTools();setTimeout(function(){var b=$(m);b.scrollIntoView({block:"center"});if(m==="lbset"||m==="lbsel"){b.click()}else{b.classList.add("lbpulse");setTimeout(function(){b.classList.remove("lbpulse")},4500)}},400)}}}catch(e){}
  try{var qp=new URLSearchParams(location.search);if(qp.get("newdive")){openForm(null);var ff=$("lbform");["site","loc","lat","lon"].forEach(function(k){if(qp.get(k)&&ff.elements[k])ff.elements[k].value=qp.get(k)});history.replaceState(null,"",location.pathname)}}catch(e){}
 });
+  return {destroy:scope.destroy,root:root,isDestroyed:scope.isDestroyed};
+ }
+ window.PWDUI.mountLogbook=mountLogbook;
+ var initialRoot=document.getElementById("lb");
+ if(initialRoot)window.PWDUI.activeLogbook=mountLogbook(initialRoot);
 })();

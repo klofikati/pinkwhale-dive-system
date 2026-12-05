@@ -14,7 +14,8 @@
     var disposers = [], destroyed = false;
     function byId(id) {
       if (destroyed) return null;
-      return root.querySelector("#" + String(id));
+      id = String(id);
+      return root.id === id ? root : root.querySelector("#" + id);
     }
     function listen(target, type, handler, options) {
       if (destroyed) throw new Error("This screen scope has been destroyed");
@@ -35,7 +36,7 @@
       destroyed = true;
       while (disposers.length) disposers.pop()();
     }
-    return { root: root, byId: byId, listen: listen, destroy: destroy };
+    return { root: root, byId: byId, listen: listen, destroy: destroy, isDestroyed: function () { return destroyed; } };
   }
   w.PWDUI = w.PWDUI || {};
   w.PWDUI.escapeHtml = escapeHtml;

@@ -1,3 +1,20 @@
+## 5 Dec 2026 – Stage 2b browser verification complete
+- GitHub Actions run **#47473148724** on commit **ab5dabe01f138d34b50aeb09e7db95b3d45e2e35** completed successfully.
+- All eight browser suites passed: shared map core (14), backup formats (9), date/unit formats (7), shared UI and mount/unmount lifecycle (28), shared dive core (30), logbook photo backup/restore (39), V6 diver regression (39), and personal branding (11) – **177 checks total, 0 failures**.
+- The shared UI suite confirms both `mountLogbook(root)` and `mountMap(root)`, automatic mounting of the existing page roots, logbook install-listener cleanup, and remounting each screen on the same root.
+- No IndexedDB schema, data, backup format, cloud sync, merge or deployment changes.
+
+## 5 Dec 2026 – Stage 2b: mountable screen controllers
+- Refactored the extracted logbook controller into `PWDUI.mountLogbook(root)`, returning `destroy()` and `isDestroyed()`. The existing `/logbook/` page auto-mounts its current `#lb` root, so the public page keeps its existing entry point.
+- Refactored the map controller into `PWDUI.mountMap(root)` with the same lifecycle contract; `/divemap/` auto-mounts its current `#dm` root.
+- Both controllers now resolve app element IDs within their supplied root. Their document/window-level event listeners are registered through `PWDUI.createScope(root)` and removed by `destroy()`.
+- Dynamic logbook datalist and dialog elements are now appended inside the supplied root; temporary download anchors remain on `document.body`.
+- Added destroyed-state guards to the initial async startup paths so a late database/data read cannot initialise a screen after it has been unmounted. The map compass permission callback also checks the scope before registering orientation listeners.
+- Versioned the changed UI assets to `dom.js?v=2`, `logbook-screen.js?v=2`, and `map-screen.js?v=2`; root service-worker cache version is `pwc-20261205-v53.21`.
+- Added browser tests for both public mount functions, automatic mounting of existing roots, unmount state, logbook global install-listener cleanup, and remounting each screen on the same root.
+
+**Verification:** pending GitHub Actions on this Stage 2b branch. The prior Stage 2 extraction was independently verified by full browser run #47472611540; that run does not cover these new mount/unmount changes.
+
 ## 5 Dec 2026 – Shared screen lifecycle primitive
 - Extended `site/shared/dive-ui/dom.js` with `PWDUI.createScope(root)`: root-scoped `byId()`, tracked event `listen()`, and idempotent `destroy()` cleanup.
 - This establishes a small lifecycle contract for future mountable screen controllers without yet changing the extracted logbook/map controllers. Existing pages continue using their established DOM bindings.
