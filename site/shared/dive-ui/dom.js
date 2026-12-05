@@ -14,7 +14,8 @@
     var disposers = [], destroyed = false;
     function byId(id) {
       if (destroyed) return null;
-      return root.querySelector("#" + String(id));
+      id = String(id);
+      return root.id === id ? root : root.querySelector("#" + id);
     }
     function listen(target, type, handler, options) {
       if (destroyed) throw new Error("This screen scope has been destroyed");
