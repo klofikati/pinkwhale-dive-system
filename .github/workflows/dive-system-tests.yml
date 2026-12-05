@@ -21,6 +21,8 @@ jobs:
         run: node tests/run_map_core.cjs
       - name: Shared backup formats
         run: node tests/run_backup_formats.cjs
+      - name: Shared date and unit formats
+        run: node tests/run_format_core.cjs
       - name: Shared dive core
         run: node tests/run_dive_core.cjs
       - name: Logbook photo backup / restore
