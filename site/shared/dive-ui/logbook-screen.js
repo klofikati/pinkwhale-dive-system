@@ -402,7 +402,7 @@ openDB().then(function(){return kvGet("kv","db")}).then(function(d){
  try{var dd=new URLSearchParams(location.search).get("do");if(dd){var m={backup:"lbexp",restore:"lbimp",csv:"lbcsv",print:"lbprt",select:"lbsel",settings:"lbset"}[dd];if(m){history.replaceState(null,"",location.pathname);openTools();setTimeout(function(){var b=$(m);b.scrollIntoView({block:"center"});if(m==="lbset"||m==="lbsel"){b.click()}else{b.classList.add("lbpulse");setTimeout(function(){b.classList.remove("lbpulse")},4500)}},400)}}}catch(e){}
  try{var qp=new URLSearchParams(location.search);if(qp.get("newdive")){openForm(null);var ff=$("lbform");["site","loc","lat","lon"].forEach(function(k){if(qp.get(k)&&ff.elements[k])ff.elements[k].value=qp.get(k)});history.replaceState(null,"",location.pathname)}}catch(e){}
 });
-  return {destroy:scope.destroy,root:root};
+  return {destroy:scope.destroy,root:root,isDestroyed:scope.isDestroyed};
  }
  window.PWDUI.mountLogbook=mountLogbook;
  var initialRoot=document.getElementById("lb");
