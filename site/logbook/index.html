@@ -321,7 +321,7 @@ function buildBackup(ph){
  var ids={},good={},bad=[],orphan=0;DB.dives.forEach(function(d){ids[String(d.id)]=1});
  Object.keys(ph).forEach(function(k){if(!isPhoto(ph[k])){bad.push(k);return}good[k]=ph[k];if(!ids[diveOf(k)])orphan++});
  var np=Object.keys(good).length,withPh=Object.keys(groupPhotos(good)).filter(function(id){return ids[id]}).length;
- var out={format:"pinkwhale-logbook",version:1,photoLayout:"multi-1",exported:new Date().toISOString(),counts:{dives:DB.dives.length,photos:np},settings:DB.settings,dives:DB.dives,photos:good};
+ var out=window.PWDCore.backupFormats.makeLogbook({exported:new Date().toISOString(),counts:{dives:DB.dives.length,photos:np},settings:DB.settings,dives:DB.dives,photos:good});
  var json=JSON.stringify(out);
  var back=JSON.parse(json);if(Object.keys(back.photos).length!==np||back.dives.length!==DB.dives.length)throw new Error("Backup self-check failed");
  return {json:json,dives:DB.dives.length,photos:np,withPh:withPh,bad:bad,orphan:orphan}}
@@ -401,7 +401,7 @@ $("lbimp").onclick=function(){$("lbfile").click()};
 $("lbfile").onchange=function(){
  var file=this.files[0];this.value="";if(!file)return;var r=new FileReader();
  r.onload=function(){var data;try{data=JSON.parse(r.result)}catch(e){alert("That file could not be read.");return}
-  if(!data||data.format!=="pinkwhale-logbook"||!Array.isArray(data.dives)){alert("This is not a Pinkwhale logbook backup file.");return}
+  if(!window.PWDCore.backupFormats.isLogbook(data)){alert("This is not a Pinkwhale logbook backup file.");return}
   var A=analyzeBackup(data);
   $("lbimpform").innerHTML='<h2>Restore backup</h2><p>The file holds <b>'+data.dives.length+' dives</b> and <b>'+A.photos+' photos</b>'+(A.photos?' (on '+A.withPh+' dives)':'')+(data.exported?' (saved '+esc(String(data.exported).slice(0,10))+')':'')+'.</p>'+
    (A.existing?'<p class="lbmini">'+A.existing+' of these dives are already on this device: '+A.newerInFile+' newer in the file, '+(A.existing-A.newerInFile)+' same or newer here. Photos are never removed by Merge.</p>':'')+
