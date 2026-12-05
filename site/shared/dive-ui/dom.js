@@ -35,7 +35,7 @@
       destroyed = true;
       while (disposers.length) disposers.pop()();
     }
-    return { root: root, byId: byId, listen: listen, destroy: destroy };
+    return { root: root, byId: byId, listen: listen, destroy: destroy, isDestroyed: function () { return destroyed; } };
   }
   w.PWDUI = w.PWDUI || {};
   w.PWDUI.escapeHtml = escapeHtml;
