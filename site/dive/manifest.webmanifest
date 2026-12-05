@@ -1,0 +1,23 @@
+{
+  "id": "/dive/",
+  "name": "Pinkwhale Dive",
+  "short_name": "PW Dive",
+  "description": "Your personal dive logbook and dive map. Private, local-first and usable offline.",
+  "start_url": "/dive/",
+  "scope": "/dive/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#040626",
+  "theme_color": "#040626",
+  "categories": ["sports", "utilities"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Dive logbook", "short_name": "Logbook", "url": "/dive/?view=log", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Dive map", "short_name": "Map", "url": "/dive/?view=map", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
