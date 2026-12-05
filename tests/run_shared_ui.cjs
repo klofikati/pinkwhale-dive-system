@@ -23,7 +23,8 @@ function ok(condition, name, detail) {
         scopeHelper: typeof window.PWDUI?.createScope,
         escaped: window.PWDUI?.escapeHtml('<script>&"\''),
         nullValue: window.PWDUI?.escapeHtml(null),
-        logbookScreenModule: [...document.scripts].some(s => s.src.includes('/shared/dive-ui/logbook-screen.js?v=1')),\n        mapScreenModule: [...document.scripts].some(s => s.src.includes('/shared/dive-ui/map-screen.js?v=1'))
+        logbookScreenModule: [...document.scripts].some(s => s.src.includes('/shared/dive-ui/logbook-screen.js?v=1')),
+        mapScreenModule: [...document.scripts].some(s => s.src.includes('/shared/dive-ui/map-screen.js?v=1'))
       }));
       ok(values.helper === 'function', route + ' loads shared UI module');
       ok(values.escaped === '&lt;script&gt;&amp;&quot;&#39;', route + ' safely escapes HTML-sensitive characters', values.escaped);
@@ -46,7 +47,8 @@ function ok(condition, name, detail) {
       });
       ok(scopeResult.found, route + ' scope finds elements only within its root');
       ok(scopeResult.calls === 1 && scopeResult.afterDestroy, route + ' scope removes listeners on destroy');
-      if (route === '/logbook/') ok(values.logbookScreenModule, route + ' loads the extracted screen module');\n      else ok(values.mapScreenModule, route + ' loads the extracted screen module');
+      if (route === '/logbook/') ok(values.logbookScreenModule, route + ' loads the extracted screen module');
+      else ok(values.mapScreenModule, route + ' loads the extracted screen module');
       const baseline = await page.evaluate(() => {
         const ids = route => route.map(id => !!document.getElementById(id));
         return {
