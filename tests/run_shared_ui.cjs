@@ -22,12 +22,12 @@ function ok(condition, name, detail) {
         helper: typeof window.PWDUI?.escapeHtml,
         escaped: window.PWDUI?.escapeHtml('<script>&"\''),
         nullValue: window.PWDUI?.escapeHtml(null),
-        localFunctionUsesShared: [...document.scripts].some(s => s.textContent.includes('function esc(s){return window.PWDUI.escapeHtml(s)}'))
+        logbookScreenModule: [...document.scripts].some(s => s.src.includes('/shared/dive-ui/logbook-screen.js?v=1'))
       }));
       ok(values.helper === 'function', route + ' loads shared UI module');
       ok(values.escaped === '&lt;script&gt;&amp;&quot;&#39;', route + ' safely escapes HTML-sensitive characters', values.escaped);
       ok(values.nullValue === '', route + ' handles null values');
-      ok(values.localFunctionUsesShared, route + ' delegates its legacy escape helper to shared UI');
+      if (route === '/logbook/') ok(values.logbookScreenModule, route + ' loads the extracted screen module');
       const baseline = await page.evaluate(() => {
         const ids = route => route.map(id => !!document.getElementById(id));
         return {
