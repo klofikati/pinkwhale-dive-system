@@ -1,3 +1,46 @@
+## 5 Dec 2026 – Stage 1b verification complete
+- Corrected the ISO-date test's over-escaped regular expression; the production date helper was returning a valid local calendar date.
+- GitHub Actions run **#47471537123** on commit **1a0cc096055492eaaea5c5cec2ac357471b0a47a** completed successfully.
+- All seven browser-test suites passed: shared dive-map core, shared backup formats, shared date/unit formats, shared dive core, logbook photo backup/restore, V6 diver app regression, and personal branding.
+- Existing logbook/map database names, versions, stores and backup envelope formats remain unchanged. No migration, cloud sync, merge or deployment occurred.
+
+**Next:** Stage 2 is the shared UI extraction described in the architecture proposal: move the existing logbook and map interfaces into mountable modules while keeping the current `/logbook/` and `/divemap/` pages visually and behaviourally equivalent. First establish screenshot and interaction baselines, then extract one screen at a time. Avoid a generic backup read/write abstraction for now: the map and logbook restore flows have materially different safety and merge semantics, so a shared wrapper would add risk without enough benefit.
+
+## 5 Dec 2026 – Stage 1b continued: shared formats and units
+- Added `site/shared/dive-core/format-core.js` with shared ISO-date and depth/pressure conversion primitives.
+- The dive map delegates its local ISO date helper to the shared module. The logbook delegates its existing metre and bar conversions to the same module; existing PPO2, MOD and SAC formulas and display rounding remain in the logbook.
+- Both pages load the module and the root service worker caches it; cache version is now `pwc-20261205-v53.15`.
+- Added `tests/run_format_core.cjs` and CI step for conversion constants, reverse conversions, ISO date output and page script loading.
+- Shared backup envelope helpers are also in place: map v1 and logbook v1 / `multi-1` creation and validation are now centralised, with exact legacy keys retained. Restore merge/Replace orchestration intentionally remains unchanged.
+
+**Verification:** the earlier map-core workflow run #47467213393 passed all six original test steps. A newer run was started after backup-format extraction, but the latest backup-format and format-core test suites must be confirmed on the current head before calling Stage 1b green.
+
+**Next:** review the current CI result, correct any failures, then inspect whether a common backup read/write wrapper can be extracted without changing either format's existing restore semantics. No schema migration, cloud sync, merge or deployment.
+
+## 5 Dec 2026 – Stage 1b continued: shared backup format helpers
+- Added `site/shared/dive-core/backup-formats.js` with pure helpers for the two existing backup envelopes.
+- The map page now uses the shared helper to create and validate `pinkwhale-map` v1 files. The logbook page uses it to create and validate `pinkwhale-logbook` v1 / `multi-1` files.
+- The helpers deliberately do not own storage, merge policy, photo handling, or Replace semantics. Existing restore flows remain in their current pages while we establish format compatibility first.
+- Both pages load the shared module; root service worker caches it and is bumped to `pwc-20261205-v53.14`.
+- Added `tests/run_backup_formats.cjs` and a dedicated CI step for exact envelope-key, version, validation and payload-preservation checks.
+
+**Verification:** PR #23 run #47467213393 completed successfully across all existing test steps, including the initial shared map adapter suite. The new backup-format suite has just been added and its CI result is pending; do not claim it passed until Actions completes.
+
+**Remaining:** inspect and extract shared backup/restore orchestration only after compatibility tests pass. Keep map merge behavior and logbook Merge/Replace semantics unchanged. No cloud sync, data migration, merge or deployment.
+
+## 5 Dec 2026 – Stage 1b started: shared map storage adapter
+Branch: `feature/stage1b-map-core`, based on PR #22 head `977ec5e` (Stage 0 + Stage 1a). This is intentionally stacked on PR #22; do not merge it independently of its base.
+
+- Added `site/shared/dive-core/map-store.js` as the shared adapter for the existing map database: `pinkwhale-map` v1 with stores `kv`, `album`, and `full`.
+- The adapter preserves the existing record keys and values. It does not rename the database, bump its version, migrate records, or change the `pinkwhale-map` v1 backup format.
+- `/divemap/` now loads the shared adapter and delegates its existing `openDB/get/put/del/all` calls to it. The map UI and restore/merge rules are otherwise unchanged in this first extraction.
+- Root service worker caches the new adapter and is bumped to `pwc-20261205-v53.13`; its activation rule still deletes only its own old cache versions.
+- Added `tests/run_map_core.cjs` for schema compatibility, state/album/photo read-write, legacy JSON export/restore and record deletion. Added this suite to the PR browser-test workflow.
+
+**Verification status:** code and test have been committed to this branch, but the new suite has not yet run in GitHub Actions. Do not treat it as passed until the workflow reports success. The existing PR #22 workflow was still running during this work; its result must be checked separately.
+
+**Still outstanding in Stage 1b:** extract the legacy map backup/restore logic into one shared backup module, then extract shared units/date helpers with compatibility tests. No cloud sync, schema migration, deployment or merge is included.
+
 # Dive System app (issue #20): progress log
 
 Shared log for owner, Claude and ChatGPT. Newest first. Plan: `docs/architecture/DIVE-SYSTEM-STANDALONE-PLAN.md` (PR #21).
