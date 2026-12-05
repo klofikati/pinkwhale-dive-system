@@ -37,6 +37,7 @@ async function seedLogbook(page) {
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'allow' });
+    await context.addInitScript(() => { try { if (!localStorage.getItem('pwc_dive_setup_v1')) localStorage.setItem('pwc_dive_setup_v1', JSON.stringify({ done: true, how: 'test' })); } catch (e) {} }); // first-run setup has its own test (run_dive_setup.cjs)
     context.setDefaultTimeout(20000);
     const page = await context.newPage();
     const googleRequests = [];
@@ -152,6 +153,7 @@ async function seedLogbook(page) {
     // D9 qualification edge cases (Claude review of PR #29): invalid entries, XSS, legacy statuses, order, date format, phone width, read-only
     {
       const c2 = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 360, height: 740 } });
+      await c2.addInitScript(() => { try { if (!localStorage.getItem('pwc_dive_setup_v1')) localStorage.setItem('pwc_dive_setup_v1', JSON.stringify({ done: true, how: 'test' })); } catch (e) {} }); // first-run setup has its own test (run_dive_setup.cjs)
       const p2 = await c2.newPage(); const errs = []; p2.on('pageerror', e => errs.push(String(e)));
       const profile = { meta: { diverId: 'PWC-EDGE' }, personal: {}, certifications: [
         null, 'broken', ['x'],

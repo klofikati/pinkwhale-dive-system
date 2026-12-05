@@ -3,6 +3,15 @@
 - This was a Playwright stability issue: the button animation prevented the click action from reaching a stable state. The test now invokes the same button click handler directly, without disabling or changing the user-facing animation.
 - A fresh full browser workflow is required before Stage 5 can be marked verified.
 
+## 5 Dec 2026 – one Settings place + 1-minute first-run setup (owner direction)
+Owner: all preferences in one Settings screen, changeable any time, plus a quick setup right after "who are you" on first launch.
+- `/dive/` first launch shows **Quick setup** (one screen, 4 questions): who are you (certified / want to learn / professional / not a diver yet), light/dark/follow phone, date format (shown with today's date), units (Metric or Imperial). "Save and start" or "Skip for now". Pre-selects current values, so existing divers see their own choices.
+- Saves only to existing keys: role → `pwc_onboarding_v1` (same shape `/diver/` onboarding writes, merged), `pwc-theme`, `pwc_date_format`, logbook `settings.units` (+ `settings.welcomed=true` so the logbook's own welcome does not ask for units again). Only new key: `pwc_dive_setup_v1` (done flag). Skip writes nothing else.
+- `/dive/` Settings: new "You" section (role + "Run the 1-minute setup again"), Metric/Imperial quick-choice buttons above the four unit selects. Theme and date format were already there (Stage 4a).
+- Not done yet: the same quick setup inside the PWC `/diver/` onboarding (it already asks "who are you"); proposal: link its last step to the same setup.
+- Test `tests/run_dive_setup.cjs` (22) in CI. Existing /dive/ tests pre-set the done flag. Versions: `app.js?v=7`, `app.css?v=6`, Dive SW `pwds-20261205-v8`.
+- **Authoritative local results:** format_core 10, dive_pwa 45, map_core 14, backup_formats 9, shared_ui 29, entrypoint 9, dive_core 30, photo_backup 39, v6 39, branding 11, cert_agency_other 11, dive_setup 22 = **268 checks, 0 failures**.
+
 ## 5 Dec 2026 – "Other" agency with a typed name (owner approved the new field)
 - `/diver/` certification form: picking **Other** shows "Agency name (not in the list)". Stored as `agency:"Other"` + new optional field `agencyOther` in the existing `pwc_diver_profile_v1` certification record (no new storage; listed agencies store no `agencyOther`).
 - Editing a record whose agency is not in the list (for example older `"IANTD"`) now opens as Other + that name instead of silently blanking the agency on save (pre-existing loss risk, fixed).

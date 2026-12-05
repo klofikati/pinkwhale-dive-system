@@ -16,6 +16,7 @@ const certs = p => p.evaluate(() => (JSON.parse(localStorage.getItem('pwc_diver_
   try {
     const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
     c.setDefaultTimeout(15000);
+    await c.addInitScript(() => { try { if (!localStorage.getItem('pwc_dive_setup_v1')) localStorage.setItem('pwc_dive_setup_v1', JSON.stringify({ done: true, how: 'test' })); } catch (e) {} }); // first-run setup has its own test (run_dive_setup.cjs)
     await c.addInitScript(() => { if (!localStorage.getItem('pwc_onboarding_v1')) localStorage.setItem('pwc_onboarding_v1', JSON.stringify({ onboardingComplete: true, primaryRole: 'certified_diver', roles: ['certified_diver'] })); });
     const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
     p.on('dialog', d => d.accept().catch(() => {}));

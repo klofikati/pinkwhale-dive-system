@@ -1,11 +1,11 @@
 /* Pinkwhale Dive PWA worker. Scoped to /dive/; keeps its cache separate from the PWC site worker. */
-const VERSION = "pwds-20261205-v7";
+const VERSION = "pwds-20261205-v8";
 const TILE_CACHE = "pwds-tiles";
 const CORE = [
   "/dive/",
   "/dive/manifest.webmanifest",
-  "/dive/app.css?v=5",
-  "/dive/app.js?v=6",
+  "/dive/app.css?v=6",
+  "/dive/app.js?v=7",
   "/apps.css?v=1",
   "/logbook/",
   "/divemap/",

@@ -78,7 +78,9 @@
     setActive("settings");
     var theme = "auto", dateFormat = "dmy";
     try { theme = localStorage.getItem("pwc-theme") || "auto"; dateFormat = localStorage.getItem("pwc_date_format") || "dmy"; } catch (e) {}
-    view.innerHTML = '<section class="dive-placeholder"><h1>Settings</h1><h2>Appearance</h2><div class="dive-settings-row" aria-label="Appearance"><button type="button" data-dive-theme="auto">System</button><button type="button" data-dive-theme="light">Light</button><button type="button" data-dive-theme="dark">Dark</button></div><h2>Date format</h2><label class="dive-field">Display dates as<select id="dive-date-format"><option value="dmy">DD/MM/YYYY</option><option value="mdy">MM/DD/YYYY</option><option value="ymd">YYYY-MM-DD</option></select></label><h2>Logbook units for new dives</h2><form id="dive-settings-form"><div class="dive-unit-grid"><label>Depth<select name="depth"><option>m</option><option>ft</option></select></label><label>Pressure<select name="press"><option>bar</option><option>psi</option></select></label><label>Temperature<select name="temp"><option>C</option><option>F</option></select></label><label>Weight<select name="weight"><option>kg</option><option>lb</option></select></label></div><p class="dive-settings-note">Each existing dive keeps the units it was recorded in. These defaults apply to new dives.</p><p class="dive-settings-note">Name and certification details are managed in your Diver Profile to avoid duplicate copies.</p><button class="dive-save-settings" type="submit">Save settings</button><p id="dive-settings-status" role="status" aria-live="polite"></p></form><h2>Privacy and backup</h2><p>Your logbook and map stay on this device. Use the Log and Map screens to export or restore their existing backup files.</p></section>';
+    view.innerHTML = '<section class="dive-placeholder"><h1>Settings</h1><h2>You</h2><p class="dive-settings-note" id="dive-role-line"></p><button type="button" class="dive-link-btn" id="dive-rerun-setup">Run the 1-minute setup again</button><h2>Appearance</h2><div class="dive-settings-row" aria-label="Appearance"><button type="button" data-dive-theme="auto">System</button><button type="button" data-dive-theme="light">Light</button><button type="button" data-dive-theme="dark">Dark</button></div><h2>Date format</h2><label class="dive-field">Display dates as<select id="dive-date-format"><option value="dmy">DD/MM/YYYY</option><option value="mdy">MM/DD/YYYY</option><option value="ymd">YYYY-MM-DD</option></select></label><h2>Logbook units for new dives</h2><form id="dive-settings-form"><div class="dive-settings-row" aria-label="Quick choice"><button type="button" data-dive-preset="metric">Metric</button><button type="button" data-dive-preset="imperial">Imperial</button></div><div class="dive-unit-grid"><label>Depth<select name="depth"><option>m</option><option>ft</option></select></label><label>Pressure<select name="press"><option>bar</option><option>psi</option></select></label><label>Temperature<select name="temp"><option>C</option><option>F</option></select></label><label>Weight<select name="weight"><option>kg</option><option>lb</option></select></label></div><p class="dive-settings-note">Each existing dive keeps the units it was recorded in. These defaults apply to new dives.</p><p class="dive-settings-note">Name and certification details are managed in your Diver Profile to avoid duplicate copies.</p><button class="dive-save-settings" type="submit">Save settings</button><p id="dive-settings-status" role="status" aria-live="polite"></p></form><h2>Privacy and backup</h2><p>Your logbook and map stay on this device. Use the Log and Map screens to export or restore their existing backup files.</p></section>';
+    var roleNow = (localJson("pwc_onboarding_v1") || {}).primaryRole, roleRow = ROLES.filter(function (r) { return r[0] === roleNow; })[0];
+    view.querySelector("#dive-role-line").textContent = roleRow ? "You told us: " + roleRow[2] + "." : "You have not said who you are yet.";
     setTheme(theme);
     var dateSelect = view.querySelector("#dive-date-format");
     dateSelect.value = ["dmy", "mdy", "ymd"].indexOf(dateFormat) >= 0 ? dateFormat : "dmy";
@@ -99,40 +101,122 @@
     }).catch(function () {
       if (activeView === "settings") status.textContent = "Current units could not be read. Defaults are shown.";
     });
+    view.querySelectorAll("[data-dive-preset]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var u = UNIT_PRESETS[btn.getAttribute("data-dive-preset")];
+        Object.keys(u).forEach(function (k) { if (form.elements[k]) form.elements[k].value = u[k]; });
+        status.textContent = "Press Save settings to keep this choice.";
+      });
+    });
+    var rerun = view.querySelector("#dive-rerun-setup");
+    if (rerun) rerun.addEventListener("click", function () { renderSetup(); });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       status.textContent = "Saving…";
-      window.PWDCore.logbook.openDB().then(function () {
-        return window.PWDCore.logbook.kvGet("kv", "db");
-      }).then(function (db) {
-        if (!db || typeof db !== "object" || Array.isArray(db)) {
-          db = {
-            app: "pinkwhale-logbook", v: 1,
-            settings: { units: unitsDefault, name: "", cert: "", certNo: "", priorDives: 0, priorHours: 0, lastBackup: null, changes: 0 },
-            dives: []
-          };
-        } else {
-          db.app = db.app || "pinkwhale-logbook";
-          db.v = db.v || 1;
-          if (!db.settings || typeof db.settings !== "object" || Array.isArray(db.settings)) db.settings = {};
-          if (!Array.isArray(db.dives)) db.dives = [];
-        }
-        db.settings.units = {
-          depth: form.elements.depth.value,
-          press: form.elements.press.value,
-          temp: form.elements.temp.value,
-          weight: form.elements.weight.value
-        };
-        db.settings.changes = (db.settings.changes || 0) + 1;
-        return window.PWDCore.logbook.kvPut("kv", "db", db);
-      }).then(function (saved) {
-        if (!saved) throw new Error("The logbook settings could not be written.");
+      saveUnits({ depth: form.elements.depth.value, press: form.elements.press.value, temp: form.elements.temp.value, weight: form.elements.weight.value }).then(function () {
         localStorage.setItem("pwc_date_format", dateSelect.value);
         status.textContent = window.PWDCore.logbook.usingMemory()
           ? "Saved for this session, but browser storage is unavailable. Export a backup before leaving."
           : "Saved on this device.";
       }).catch(function (error) {
         status.textContent = (error && error.message) || "Settings could not be saved. Check device storage.";
+      });
+    });
+  }
+  var UNIT_PRESETS = { metric: { depth: "m", press: "bar", temp: "C", weight: "kg" }, imperial: { depth: "ft", press: "psi", temp: "F", weight: "lb" } };
+  /* Logbook default units live in the existing logbook record (pinkwhale-logbook kv "db" settings.units). Same write as before, now shared by Settings and the first-run setup. */
+  function saveUnits(units, opts) {
+    var unitsDefault = UNIT_PRESETS.metric;
+    return window.PWDCore.logbook.openDB().then(function () {
+      return window.PWDCore.logbook.kvGet("kv", "db");
+    }).then(function (db) {
+      if (!db || typeof db !== "object" || Array.isArray(db)) {
+        db = {
+          app: "pinkwhale-logbook", v: 1,
+          settings: { units: unitsDefault, name: "", cert: "", certNo: "", priorDives: 0, priorHours: 0, lastBackup: null, changes: 0 },
+          dives: []
+        };
+      } else {
+        db.app = db.app || "pinkwhale-logbook";
+        db.v = db.v || 1;
+        if (!db.settings || typeof db.settings !== "object" || Array.isArray(db.settings)) db.settings = {};
+        if (!Array.isArray(db.dives)) db.dives = [];
+      }
+      db.settings.units = { depth: units.depth, press: units.press, temp: units.temp, weight: units.weight };
+      /* Units already chosen in the quick setup: the logbook's own welcome would ask the same question again. */
+      if (opts && opts.welcomed) db.settings.welcomed = true;
+      db.settings.changes = (db.settings.changes || 0) + 1;
+      return window.PWDCore.logbook.kvPut("kv", "db", db);
+    }).then(function (saved) {
+      if (!saved) throw new Error("The logbook settings could not be written.");
+      return true;
+    });
+  }
+  function readUnits() {
+    return window.PWDCore.logbook.readExisting().then(function (r) {
+      var u = r && r.settings && r.settings.units;
+      return u && typeof u === "object" ? u : null;
+    }).catch(function () { return null; });
+  }
+
+  /* ---------- first-run quick setup (owner, 5 Dec 2026): who are you + look, dates and units, about a minute ----------
+     Everything here is also in Settings and can be changed any time. Keys reused: pwc_onboarding_v1 (role, same shape
+     /diver/ onboarding writes), pwc-theme, pwc_date_format, logbook settings.units. Only new key: pwc_dive_setup_v1 (done flag). */
+  var SETUP_KEY = "pwc_dive_setup_v1";
+  var ROLES = [["certified_diver", "🐠", "Certified diver"], ["aspiring_diver", "🤿", "Want to learn"], ["professional", "🧭", "Dive professional"], ["non_diver", "🌊", "Not a diver (yet)"]];
+  function setupDone() { var v = localJson(SETUP_KEY); return !!(v && v.done); }
+  function markSetupDone(how) { try { localStorage.setItem(SETUP_KEY, JSON.stringify({ done: true, how: how, at: new Date().toISOString() })); } catch (e) {} }
+  function saveRole(role) {
+    if (!role) return;
+    var prev = localJson("pwc_onboarding_v1");
+    prev = prev && typeof prev === "object" && !Array.isArray(prev) ? prev : {};
+    var roles = Array.isArray(prev.roles) ? prev.roles.slice() : [];
+    if (roles.indexOf(role) < 0) roles.push(role);
+    var merged = Object.assign({}, prev, { roles: roles, primaryRole: role, onboardingComplete: true, updatedAt: new Date().toISOString() });
+    try { localStorage.setItem("pwc_onboarding_v1", JSON.stringify(merged)); } catch (e) {}
+  }
+  function renderSetup() {
+    clearActiveScreen();
+    setActive("settings");
+    var onb = localJson("pwc_onboarding_v1") || {};
+    var role = onb.primaryRole || "", theme = "auto", date = "dmy", preset = "metric";
+    try { theme = localStorage.getItem("pwc-theme") || "auto"; date = localStorage.getItem("pwc_date_format") || "dmy"; } catch (e) {}
+    var F = window.PWDCore && PWDCore.formats, today = F ? F.todayISO() : "2026-12-31";
+    var ex = function (o) { return F && F.formatDate ? F.formatDate(today, o) : today; };
+    var chip = function (group, value, label, on) { return '<button type="button" class="dive-chip" data-setup="' + group + '" data-value="' + value + '" aria-pressed="' + (on ? "true" : "false") + '">' + label + '</button>'; };
+    view.innerHTML = '<section class="dive-placeholder dive-setup"><h1>Quick setup</h1><p class="dive-settings-note">About a minute. Everything can be changed later in ⚙ Settings.</p>' +
+      '<h2>1. Who are you?</h2><div class="dive-chip-row" role="group" aria-label="Who are you">' + ROLES.map(function (r) { return chip("role", r[0], r[1] + " " + r[2], role === r[0]); }).join("") + '</div>' +
+      '<h2>2. Light or dark</h2><div class="dive-chip-row" role="group" aria-label="Light or dark">' + chip("theme", "auto", "Follow my phone", theme === "auto") + chip("theme", "light", "Light", theme === "light") + chip("theme", "dark", "Dark", theme === "dark") + '</div>' +
+      '<h2>3. Date format</h2><div class="dive-chip-row" role="group" aria-label="Date format">' + chip("date", "dmy", ex("dmy") + " (day first)", date === "dmy") + chip("date", "mdy", ex("mdy") + " (month first)", date === "mdy") + chip("date", "ymd", ex("ymd"), date === "ymd") + '</div>' +
+      '<h2>4. Units</h2><div class="dive-chip-row" role="group" aria-label="Units">' + chip("units", "metric", "Metric: m, bar, °C, kg", true) + chip("units", "imperial", "Imperial: ft, psi, °F, lb", false) + '</div>' +
+      '<p class="dive-settings-note">Units apply to new dives. Dives you already logged keep their own units.</p>' +
+      '<div class="dive-setup-actions"><button type="button" class="dive-save-settings" id="dive-setup-save">Save and start</button><button type="button" class="dive-link-btn" id="dive-setup-skip">Skip for now</button></div><p id="dive-setup-status" role="status" aria-live="polite"></p></section>';
+    var pick = { role: role, theme: theme, date: date, units: preset };
+    readUnits().then(function (u) {
+      if (!u || activeView !== "settings") return;
+      pick.units = u.depth === "ft" ? "imperial" : "metric";
+      view.querySelectorAll('[data-setup="units"]').forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-value") === pick.units ? "true" : "false"); });
+    });
+    view.querySelectorAll("[data-setup]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var g = b.getAttribute("data-setup"), v = b.getAttribute("data-value");
+        pick[g] = v;
+        view.querySelectorAll('[data-setup="' + g + '"]').forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+        if (g === "theme") setTheme(v);
+      });
+    });
+    var st = view.querySelector("#dive-setup-status");
+    view.querySelector("#dive-setup-skip").addEventListener("click", function () { markSetupDone("skipped"); showView("log"); });
+    view.querySelector("#dive-setup-save").addEventListener("click", function () {
+      st.textContent = "Saving…";
+      saveRole(pick.role);
+      setTheme(pick.theme);
+      try { localStorage.setItem("pwc_date_format", pick.date); } catch (e) {}
+      saveUnits(UNIT_PRESETS[pick.units] || UNIT_PRESETS.metric, { welcomed: true }).then(function () {
+        markSetupDone("saved");
+        showView("log");
+      }).catch(function (error) {
+        st.textContent = ((error && error.message) || "Units could not be saved.") + " Your other choices are saved; you can set units in Settings.";
       });
     });
   }
@@ -253,5 +337,7 @@
   })();
 
   var initial = new URLSearchParams(location.search).get("view") || "log";
-  showView(["log", "map", "profile", "settings"].indexOf(initial) >= 0 ? initial : "log");
+  if (!setupDone() && initial !== "setup") initial = "setup";
+  if (initial === "setup") renderSetup();
+  else showView(["log", "map", "profile", "settings"].indexOf(initial) >= 0 ? initial : "log");
 })();

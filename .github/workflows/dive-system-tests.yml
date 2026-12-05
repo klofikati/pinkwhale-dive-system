@@ -43,3 +43,6 @@ jobs:
       - name: Other agency name
         if: always()
         run: node tests/run_cert_agency_other.cjs
+      - name: First-run quick setup
+        if: always()
+        run: node tests/run_dive_setup.cjs

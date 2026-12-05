@@ -70,3 +70,13 @@ html[data-theme=dark] .dive-cert-details h3{color:#f0f2ff}
 html[data-theme=dark] .dive-cert-details p,html[data-theme=dark] .dive-cert-empty,html[data-theme=dark] .dive-profile-note{color:#c5cbe3}
 html[data-theme=dark] .dive-cert-status.self{background:#303a5e;color:#e3e9ff}
 html[data-theme=dark] .dive-cert-status.pending{background:#59451f;color:#ffedbb}
+
+.dive-chip-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.dive-chip{min-height:44px;padding:9px 13px;border-radius:999px;border:1px solid #cfd5e6;background:#fff;color:#18204a;font:inherit;font-size:.95rem;cursor:pointer}
+.dive-chip[aria-pressed="true"]{background:var(--pink,#F21D81);border-color:var(--pink,#F21D81);color:#fff;font-weight:700}
+.dive-setup h2{font-size:1.05rem;margin:16px 0 4px}
+.dive-setup-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px}
+.dive-link-btn{background:none;border:0;padding:8px 4px;color:var(--navy,#11468C);text-decoration:underline;font:inherit;cursor:pointer;min-height:44px}
+html[data-theme=dark] .dive-chip{background:#202747;color:#e9ecfa;border-color:#3b456f}
+html[data-theme=dark] .dive-chip[aria-pressed="true"]{background:var(--pink,#F21D81);color:#fff}
+html[data-theme=dark] .dive-link-btn{color:#9fc1ff}
