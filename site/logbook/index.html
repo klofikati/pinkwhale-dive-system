@@ -44,7 +44,7 @@ canvas.sig{border:1px dashed #9aa0c0;border-radius:10px;width:100%;max-width:340
 #lbprint{display:none}
 #lbprint table{border-collapse:collapse;width:100%;font-size:9pt}#lbprint td,#lbprint th{border:1px solid #888;padding:2px 4px;text-align:left}
 @media print{header,footer,.appbar,.hero,.donate-fab,#donate,.lbscreen,.lbdlg{display:none!important}main>*:not(.lbapp){display:none!important}.lbapp>*:not(#lbprint){display:none!important}#lbprint{display:block!important}}
-</style><link rel="stylesheet" href="/apps.css?v=1"><script src="/shared/dive-core/logbook-store.js?v=1"></script><script src="/shared/dive-core/backup-formats.js?v=1"></script>
+</style><link rel="stylesheet" href="/apps.css?v=1"><script src="/shared/dive-core/logbook-store.js?v=1"></script><script src="/shared/dive-core/backup-formats.js?v=1"></script><script src="/shared/dive-core/format-core.js?v=1"></script>
 <div class="lbapp" id="lb">
 <div class="lbscreen">
 <a class="lbprof" href="/diver/"><span class="lbprofi">🤿</span><span><b>My diver profile</b><small>Personal details, Diver ID, certifications, health and insurance</small></span><span class="lbprofa">›</span></a>
@@ -91,8 +91,8 @@ function nextNo(){var m=DB.settings.priorDives||0;DB.dives.forEach(function(d){i
 
 /* ---------- gas maths ---------- */
 function gasName(g){var o=num(g.o2),h=num(g.he);if(h&&h>0)return "Tx "+(o||21)+"/"+h;if(o==null||o===21)return "Air";if(o>=99)return "O2";return "EAN"+o}
-function toM(v,u){return u==="ft"?v*0.3048:v}
-function toBar(v,u){return u==="psi"?v/14.5038:v}
+function toM(v,u){return window.PWDCore.formats.toMeters(v,u)}
+function toBar(v,u){return window.PWDCore.formats.toBar(v,u)}
 function ppo2(g,depth,u){var o=num(g.o2);if(o==null)o=21;var d=toM(depth,u);return +(((d/10)+1)*o/100).toFixed(2)}
 function mod(g,u,lim){var o=num(g.o2);if(o==null)o=21;var m=((lim/(o/100))-1)*10;return u==="ft"?Math.round(m/0.3048):Math.round(m*10)/10}
 function sac(d){var g=(d.gases||[])[0];if(!g)return null;var s=num(g.start),e=num(g.end),v=num(g.vol),t=num(d.btime),a=num(d.avgd);
