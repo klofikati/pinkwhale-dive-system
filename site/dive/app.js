@@ -36,18 +36,79 @@
     activeStyle = null;
     view.replaceChildren();
   }
-  function placeholder(name) {
+  function localJson(key) {
+    try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; }
+  }
+  function renderProfile() {
     clearActiveScreen();
-    setActive(name);
-    if (name === "profile") {
-      view.innerHTML = '<section class="dive-placeholder"><h1>My diver profile</h1><p>Your profile and certification records are still available in the existing Diver Profile area. Profile integration into this app is the next stage.</p><a href="/diver/">Open current diver profile</a></section>';
-      return;
-    }
-    view.innerHTML = '<section class="dive-placeholder"><h1>Settings</h1><p>Appearance is shared with the Pinkwhale site. Your choice is stored locally on this device.</p><div class="dive-settings-row" aria-label="Appearance"><button type="button" data-dive-theme="auto">System</button><button type="button" data-dive-theme="light">Light</button><button type="button" data-dive-theme="dark">Dark</button></div><p>Logbook units, backup and restore remain available from <b>Log → Backup and tools</b>. Map backup is available from the Map screen.</p></section>';
-    setTheme((function () { try { return localStorage.getItem("pwc-theme") || "auto"; } catch (e) { return "auto"; } })());
+    setActive("profile");
+    var data = localJson("pwc_diver_profile_v1") || {};
+    var personal = data.personal || {};
+    var name = [personal.preferredName || personal.firstName, personal.lastName].filter(Boolean).join(" ") || "Name not set";
+    var diverId = data.meta && data.meta.diverId || "Not set up yet";
+    var certs = Array.isArray(data.certifications) ? data.certifications.length : 0;
+    view.innerHTML = '<section class="dive-placeholder"><h1>My diver profile</h1><div class="dive-profile-summary"><div><span>Display name</span><b>' + PWDUI.escapeHtml(name) + '</b></div><div><span>Diver ID</span><b>' + PWDUI.escapeHtml(diverId) + '</b></div><div><span>Qualifications</span><b>' + certs + '</b></div></div><p>Your full profile, certification records and documents remain stored locally on this device.</p><a href="/diver/" target="_blank" rel="noopener">Manage profile and certifications</a></section>';
+  }
+  function renderSettings() {
+    clearActiveScreen();
+    setActive("settings");
+    var theme = "auto", dateFormat = "dmy";
+    try { theme = localStorage.getItem("pwc-theme") || "auto"; dateFormat = localStorage.getItem("pwc_date_format") || "dmy"; } catch (e) {}
+    view.innerHTML = '<section class="dive-placeholder"><h1>Settings</h1><h2>Appearance</h2><div class="dive-settings-row" aria-label="Appearance"><button type="button" data-dive-theme="auto">System</button><button type="button" data-dive-theme="light">Light</button><button type="button" data-dive-theme="dark">Dark</button></div><h2>Date format</h2><label class="dive-field">Display dates as<select id="dive-date-format"><option value="dmy">DD/MM/YYYY</option><option value="mdy">MM/DD/YYYY</option><option value="ymd">YYYY-MM-DD</option></select></label><h2>Logbook units for new dives</h2><form id="dive-settings-form"><div class="dive-unit-grid"><label>Depth<select name="depth"><option>m</option><option>ft</option></select></label><label>Pressure<select name="press"><option>bar</option><option>psi</option></select></label><label>Temperature<select name="temp"><option>C</option><option>F</option></select></label><label>Weight<select name="weight"><option>kg</option><option>lb</option></select></label></div><p class="dive-settings-note">Each existing dive keeps the units it was recorded in. These defaults apply to new dives.</p><p class="dive-settings-note">Name and certification details are managed in your Diver Profile to avoid duplicate copies.</p><button class="dive-save-settings" type="submit">Save settings</button><p id="dive-settings-status" role="status" aria-live="polite"></p></form><h2>Privacy and backup</h2><p>Your logbook and map stay on this device. Use the Log and Map screens to export or restore their existing backup files.</p></section>';
+    setTheme(theme);
+    var dateSelect = view.querySelector("#dive-date-format");
+    dateSelect.value = ["dmy", "mdy", "ymd"].indexOf(dateFormat) >= 0 ? dateFormat : "dmy";
     view.querySelectorAll("[data-dive-theme]").forEach(function (b) {
       b.addEventListener("click", function () { setTheme(b.getAttribute("data-dive-theme")); });
     });
+    var form = view.querySelector("#dive-settings-form");
+    var status = view.querySelector("#dive-settings-status");
+    var unitsDefault = { depth: "m", press: "bar", temp: "C", weight: "kg" };
+    window.PWDCore.logbook.openDB().then(function () {
+      return window.PWDCore.logbook.kvGet("kv", "db");
+    }).then(function (db) {
+      if (activeView !== "settings") return;
+      var units = db && db.settings && db.settings.units || unitsDefault;
+      Object.keys(unitsDefault).forEach(function (key) {
+        if (form.elements[key]) form.elements[key].value = units[key] || unitsDefault[key];
+      });
+    }).catch(function () {
+      if (activeView === "settings") status.textContent = "Current units could not be read. Defaults are shown.";
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      status.textContent = "Saving…";
+      window.PWDCore.logbook.openDB().then(function () {
+        return window.PWDCore.logbook.kvGet("kv", "db");
+      }).then(function (db) {
+        db = db && db.app === "pinkwhale-logbook" ? db : {
+          app: "pinkwhale-logbook", v: 1,
+          settings: { units: unitsDefault, name: "", cert: "", certNo: "", priorDives: 0, priorHours: 0, lastBackup: null, changes: 0 },
+          dives: []
+        };
+        db.settings = db.settings || {};
+        db.settings.units = {
+          depth: form.elements.depth.value,
+          press: form.elements.press.value,
+          temp: form.elements.temp.value,
+          weight: form.elements.weight.value
+        };
+        db.settings.changes = (db.settings.changes || 0) + 1;
+        return window.PWDCore.logbook.kvPut("kv", "db", db);
+      }).then(function (saved) {
+        if (!saved) throw new Error("The logbook settings could not be written.");
+        localStorage.setItem("pwc_date_format", dateSelect.value);
+        status.textContent = window.PWDCore.logbook.usingMemory()
+          ? "Saved for this session, but browser storage is unavailable. Export a backup before leaving."
+          : "Saved on this device.";
+      }).catch(function (error) {
+        status.textContent = (error && error.message) || "Settings could not be saved. Check device storage.";
+      });
+    });
+  }
+  function placeholder(name) {
+    if (name === "profile") renderProfile();
+    else renderSettings();
   }
   function fetchTemplate(name) {
     if (templates[name]) return Promise.resolve(templates[name]);
@@ -111,6 +172,7 @@
     var u;
     try { u = new URL(a.href, location.href); } catch (x) { return; }
     if (u.origin !== location.origin) return;
+    if (a.target === "_blank") return;
     if (u.pathname === "/logbook/" || u.pathname === "/divemap/") {
       e.preventDefault();
       showView(u.pathname === "/divemap/" ? "map" : "log");
