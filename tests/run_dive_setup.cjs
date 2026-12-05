@@ -50,7 +50,7 @@ const ls = (p, k) => p.evaluate(k => localStorage.getItem(k), k);
       await p.click('.dive-save-settings'); await p.waitForFunction(() => /Saved/.test(document.querySelector('#dive-settings-status').textContent));
       ok((await units(p)).depth === 'm', 'S2 Settings saves units');
       await p.click('#dive-rerun-setup'); await p.waitForSelector('.dive-setup');
-      ok(await p.locator('[data-setup="date"][data-value="mdy"]').getAttribute('aria-pressed') === 'true' && await p.locator('#dive-setup-existing-role').innerText().includes('Certified diver') && await p.locator('[data-setup="role"]').count() === 0, 'S2 rerun reuses the saved role instead of asking the same question again');
+      ok(await p.locator('[data-setup="date"][data-value="mdy"]').getAttribute('aria-pressed') === 'true' && (await p.locator('#dive-setup-existing-role').innerText()).includes('Certified diver') && await p.locator('[data-setup="role"]').count() === 0, 'S2 rerun reuses the saved role instead of asking the same question again');
       ok(!errs.length, 'S1/S2 no page errors', errs.join(' | '));
       await c.close(); }
 
