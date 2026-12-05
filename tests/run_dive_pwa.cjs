@@ -46,6 +46,10 @@ async function seedLogbook(page) {
 
     await page.goto(BASE + '/');
     await seedLogbook(page);
+    await page.evaluate(() => {
+      localStorage.setItem('pwc_diver_profile_v1', JSON.stringify({ meta: { diverId: 'PWC-TEST-001' }, personal: { preferredName: 'Test Diver', firstName: 'Test', lastName: 'Diver' }, certifications: [{ agency: 'PADI', level: 'Open Water' }] }));
+      localStorage.setItem('pwc_date_format', 'mdy');
+    });
     await page.evaluate(async () => {
       await caches.open('pwds-old-test');
       await caches.open('pwc-keep-test');
@@ -77,13 +81,34 @@ async function seedLogbook(page) {
     ok(await page.locator('#pm').count() === 1 && await page.locator('#dmadd').count() === 1, 'D4 map screen mounts inside the standalone shell');
     ok(await page.locator('#dm #dmdlg').count() === 1, 'D4 map dialog is included inside the mounted screen root');
     await page.click('.dive-nav [data-view="profile"]');
-    ok(await page.locator('.dive-placeholder h1').innerText() === 'My diver profile', 'D4 profile tab has a clear next-stage handoff');
+    ok(await page.locator('.dive-placeholder h1').innerText() === 'My diver profile', 'D4 profile tab opens');
+    ok(await page.locator('.dive-profile-summary b').nth(0).innerText() === 'Test Diver', 'D4 profile reads the existing local display name');
+    ok(await page.locator('.dive-profile-summary b').nth(1).innerText() === 'PWC-TEST-001', 'D4 profile reads the existing Diver ID');
+    ok(await page.locator('.dive-profile-summary b').nth(2).innerText() === '1', 'D4 profile reads the existing qualification count');
     await page.click('.dive-nav [data-view="settings"]');
     ok(await page.locator('.dive-placeholder h1').innerText() === 'Settings', 'D4 settings tab opens');
+    await page.waitForSelector('#dive-settings-form');
+    await page.waitForFunction(() => document.querySelector('#dive-date-format')?.value === 'mdy');
+    ok(await page.locator('#dive-date-format').inputValue() === 'mdy', 'D4 settings reads the existing date-format key');
+    ok(await page.locator('#dive-settings-form [name="depth"]').inputValue() === 'm', 'D4 settings reads existing metric logbook units');
     await page.click('[data-dive-theme="dark"]');
     ok(await page.evaluate(() => localStorage.getItem('pwc-theme')) === 'dark' && await page.locator('html').getAttribute('data-theme') === 'dark', 'D4 appearance setting reuses the existing PWC theme key');
     await page.click('[data-dive-theme="auto"]');
     ok(await page.evaluate(() => localStorage.getItem('pwc-theme')) === 'auto', 'D4 system appearance selection persists to the existing key');
+    await page.selectOption('#dive-date-format', 'ymd');
+    await page.selectOption('#dive-settings-form [name="depth"]', 'ft');
+    await page.selectOption('#dive-settings-form [name="press"]', 'psi');
+    await page.selectOption('#dive-settings-form [name="temp"]', 'F');
+    await page.selectOption('#dive-settings-form [name="weight"]', 'lb');
+    await page.click('#dive-settings-form button[type="submit"]');
+    await page.waitForFunction(() => document.getElementById('dive-settings-status')?.textContent.includes('Saved'));
+    const settingsSaved = await page.evaluate(async () => {
+      await PWDCore.logbook.openDB();
+      const db = await PWDCore.logbook.kvGet('kv', 'db');
+      return { date: localStorage.getItem('pwc_date_format'), units: db && db.settings && db.settings.units };
+    });
+    ok(settingsSaved.date === 'ymd', 'D4 date format writes the existing date-format key');
+    ok(settingsSaved.units && settingsSaved.units.depth === 'ft' && settingsSaved.units.press === 'psi' && settingsSaved.units.temp === 'F' && settingsSaved.units.weight === 'lb', 'D4 unit settings update the existing logbook DB settings');
 
     await page.click('.dive-nav [data-view="log"]');
     await page.waitForSelector('#lb');
