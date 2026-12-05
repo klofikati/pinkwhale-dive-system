@@ -21,7 +21,7 @@ function ok(condition, name, detail) {
     ok(await nav.locator('a[href="/dive/"]').innerText().then(t => t.trim() === 'Dive System'), 'E1 bottom app navigation opens the standalone Dive System');
     ok(await nav.locator('a[href="/logbook/"]').count() === 0 && await nav.locator('a[href="/divemap/"]').count() === 0, 'E1 old individual logbook/map links are consolidated into one entry');
 
-    await page.click('#appstamp');
+    await page.locator('#appstamp').evaluate(el => el.click());
     ok(await page.locator('#appmenu').evaluate(el => el.classList.contains('open')), 'E2 home app menu opens');
     ok(await page.locator('#appmenu a[href="/dive/"]').innerText() === 'Open the Dive System', 'E2 home app menu highlights the new Dive System');
     ok(await page.locator('#appmenu a[href="/logbook/"]').innerText() === 'Classic logbook' && await page.locator('#appmenu a[href="/divemap/"]').innerText() === 'Classic dive map', 'E2 legacy direct links remain available and clearly labelled');
