@@ -47,7 +47,7 @@ async function seedLogbook(page) {
     await page.goto(BASE + '/');
     await seedLogbook(page);
     await page.evaluate(() => {
-      localStorage.setItem('pwc_diver_profile_v1', JSON.stringify({ meta: { diverId: 'PWC-TEST-001' }, personal: { preferredName: 'Test', firstName: 'Test', lastName: 'Diver' }, certifications: [{ agency: 'PADI', level: 'Open Water' }] }));
+      localStorage.setItem('pwc_diver_profile_v1', JSON.stringify({ meta: { diverId: 'PWC-TEST-001' }, personal: { preferredName: 'Test', firstName: 'Test', lastName: 'Diver' }, certifications: [{ id: 'cert-padi', agency: 'PADI', qualification: 'Open Water Diver', status: 'self', issueDate: '2022-06-01' }, { id: 'cert-ssi', agency: 'SSI', qualification: 'Advanced Adventurer', status: 'pending', centre: 'Blue Reef' }] }));
       localStorage.setItem('pwc_date_format', 'mdy');
     });
     await page.evaluate(async () => {
@@ -84,7 +84,10 @@ async function seedLogbook(page) {
     ok(await page.locator('.dive-placeholder h1').innerText() === 'My diver profile', 'D4 profile tab opens');
     ok(await page.locator('.dive-profile-summary b').nth(0).innerText() === 'Test Diver', 'D4 profile reads the existing local display name');
     ok(await page.locator('.dive-profile-summary b').nth(1).innerText() === 'PWC-TEST-001', 'D4 profile reads the existing Diver ID');
-    ok(await page.locator('.dive-profile-summary b').nth(2).innerText() === '1', 'D4 profile reads the existing qualification count');
+    ok(await page.locator('.dive-profile-summary b').nth(2).innerText() === '2', 'D4 profile reads the existing qualification count across agencies');
+    ok(await page.locator('.dive-cert-card').count() === 2, 'D4 profile lists qualifications from multiple agencies');
+    ok(await page.locator('.dive-cert-card').nth(0).innerText().then(t => t.includes('PADI') && t.includes('Open Water Diver') && t.includes('Self-declared · not verified')), 'D4 PADI qualification is displayed without implying verification');
+    ok(await page.locator('.dive-cert-card').nth(1).innerText().then(t => t.includes('SSI') && t.includes('Advanced Adventurer') && t.includes('Evidence added · awaiting review')), 'D4 SSI qualification retains its pending-review status');
     await page.click('.dive-nav [data-view="settings"]');
     ok(await page.locator('.dive-placeholder h1').innerText() === 'Settings', 'D4 settings tab opens');
     await page.waitForSelector('#dive-settings-form');
