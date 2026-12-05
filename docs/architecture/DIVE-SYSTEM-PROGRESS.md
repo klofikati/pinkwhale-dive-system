@@ -1,3 +1,9 @@
+## 5 Dec 2026 – Stage 2b browser verification complete
+- GitHub Actions run **#47473148724** on commit **ab5dabe01f138d34b50aeb09e7db95b3d45e2e35** completed successfully.
+- All eight browser suites passed: shared map core (14), backup formats (9), date/unit formats (7), shared UI and mount/unmount lifecycle (28), shared dive core (30), logbook photo backup/restore (39), V6 diver regression (39), and personal branding (11) – **177 checks total, 0 failures**.
+- The shared UI suite confirms both `mountLogbook(root)` and `mountMap(root)`, automatic mounting of the existing page roots, logbook install-listener cleanup, and remounting each screen on the same root.
+- No IndexedDB schema, data, backup format, cloud sync, merge or deployment changes.
+
 ## 5 Dec 2026 – Stage 2b: mountable screen controllers
 - Refactored the extracted logbook controller into `PWDUI.mountLogbook(root)`, returning `destroy()` and `isDestroyed()`. The existing `/logbook/` page auto-mounts its current `#lb` root, so the public page keeps its existing entry point.
 - Refactored the map controller into `PWDUI.mountMap(root)` with the same lifecycle contract; `/divemap/` auto-mounts its current `#dm` root.
