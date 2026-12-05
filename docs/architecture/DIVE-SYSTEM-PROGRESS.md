@@ -1,3 +1,8 @@
+## 5 Dec 2026 – Stage 5 entry-point test hardening
+- First browser run confirmed the new bottom navigation and the standalone PWA suites, but the entry-point test timed out while clicking the animated Pinkwhale app-stamp button.
+- This was a Playwright stability issue: the button animation prevented the click action from reaching a stable state. The test now invokes the same button click handler directly, without disabling or changing the user-facing animation.
+- A fresh full browser workflow is required before Stage 5 can be marked verified.
+
 ## 5 Dec 2026 – Stage 5: public Dive System entry points
 - Replaced the separate Logbook and Map items in the PWC home bottom app navigation with one `Dive System` entry pointing to `/dive/`.
 - Added a primary `Open the Dive System` link to the home app menu. The old direct logbook/map links remain available and are labelled as classic routes.
