@@ -22,6 +22,7 @@ function ok(condition, name, detail) {
         helper: typeof window.PWDUI?.escapeHtml,
         scopeHelper: typeof window.PWDUI?.createScope,
         mountLogbook: typeof window.PWDUI?.mountLogbook,
+        mountMap: typeof window.PWDUI?.mountMap,
         escaped: window.PWDUI?.escapeHtml('<script>&"\''),
         nullValue: window.PWDUI?.escapeHtml(null),
         logbookScreenModule: [...document.scripts].some(s => s.src.includes('/shared/dive-ui/logbook-screen.js?v=2')),
@@ -67,7 +68,23 @@ function ok(condition, name, detail) {
         ok(mountResult.listenerRemoved, route + ' unmount removes global install listener');
         ok(mountResult.remountWorks && mountResult.remountDestroyed, route + ' supports mount and unmount on the same root');
       }
-      else ok(values.mapScreenModule, route + ' loads the extracted screen module');
+      else {
+        ok(values.mapScreenModule, route + ' loads the extracted screen module');
+        ok(values.mountMap === 'function', route + ' exposes mountMap(root)');
+        const mountResult = await page.evaluate(() => {
+          const active = window.PWDUI.activeMap;
+          if (!active || typeof active.destroy !== 'function') return { active: false };
+          active.destroy();
+          const destroyed = active.isDestroyed();
+          const next = window.PWDUI.mountMap(document.getElementById('dm'));
+          const remountWorks = !!next && !next.isDestroyed();
+          next.destroy();
+          return { active: true, destroyed, remountWorks, remountDestroyed: next.isDestroyed() };
+        });
+        ok(mountResult.active, route + ' auto-mounts the existing map root');
+        ok(mountResult.destroyed, route + ' exposes map unmount state');
+        ok(mountResult.remountWorks && mountResult.remountDestroyed, route + ' supports map mount and unmount on the same root');
+      }
       const baseline = await page.evaluate(() => {
         const ids = route => route.map(id => !!document.getElementById(id));
         return {
