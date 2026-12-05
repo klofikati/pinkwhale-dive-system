@@ -47,7 +47,7 @@ async function seedLogbook(page) {
     await page.goto(BASE + '/');
     await seedLogbook(page);
     await page.evaluate(() => {
-      localStorage.setItem('pwc_diver_profile_v1', JSON.stringify({ meta: { diverId: 'PWC-TEST-001' }, personal: { preferredName: 'Test Diver', firstName: 'Test', lastName: 'Diver' }, certifications: [{ agency: 'PADI', level: 'Open Water' }] }));
+      localStorage.setItem('pwc_diver_profile_v1', JSON.stringify({ meta: { diverId: 'PWC-TEST-001' }, personal: { preferredName: 'Test', firstName: 'Test', lastName: 'Diver' }, certifications: [{ agency: 'PADI', level: 'Open Water' }] }));
       localStorage.setItem('pwc_date_format', 'mdy');
     });
     await page.evaluate(async () => {
