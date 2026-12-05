@@ -163,7 +163,7 @@
      Everything here is also in Settings and can be changed any time. Keys reused: pwc_onboarding_v1 (role, same shape
      /diver/ onboarding writes), pwc-theme, pwc_date_format, logbook settings.units. Only new key: pwc_dive_setup_v1 (done flag). */
   var SETUP_KEY = "pwc_dive_setup_v1";
-  var ROLES = [["certified_diver", "🐠", "Certified diver"], ["aspiring_diver", "🤿", "Want to learn"], ["professional", "🧭", "Dive professional"], ["non_diver", "🌊", "Not a diver (yet)"]];
+  var ROLES = [["non_diver", "🌊", "Non-diver"], ["aspiring_diver", "🤿", "Wannabe diver"], ["certified_diver", "🐠", "Certified diver"], ["professional", "🧭", "Dive professional"], ["dive_centre", "🏝️", "Dive centre"], ["association", "🌐", "Diving association"]];
   function setupDone() { var v = localJson(SETUP_KEY); return !!(v && v.done); }
   function markSetupDone(how) { try { localStorage.setItem(SETUP_KEY, JSON.stringify({ done: true, how: how, at: new Date().toISOString() })); } catch (e) {} }
   function saveRole(role) {
@@ -179,16 +179,17 @@
     clearActiveScreen();
     setActive("settings");
     var onb = localJson("pwc_onboarding_v1") || {};
-    var role = onb.primaryRole || "", theme = "auto", date = "dmy", preset = "metric";
+    var role = onb.primaryRole || "", hasRole = !!(onb.onboardingComplete && role), theme = "auto", date = "dmy", preset = "metric";
+    var roleRow = ROLES.filter(function (r) { return r[0] === role; })[0];
     try { theme = localStorage.getItem("pwc-theme") || "auto"; date = localStorage.getItem("pwc_date_format") || "dmy"; } catch (e) {}
     var F = window.PWDCore && PWDCore.formats, today = F ? F.todayISO() : "2026-12-31";
     var ex = function (o) { return F && F.formatDate ? F.formatDate(today, o) : today; };
     var chip = function (group, value, label, on) { return '<button type="button" class="dive-chip" data-setup="' + group + '" data-value="' + value + '" aria-pressed="' + (on ? "true" : "false") + '">' + label + '</button>'; };
     view.innerHTML = '<section class="dive-placeholder dive-setup"><h1>Quick setup</h1><p class="dive-settings-note">About a minute. Everything can be changed later in ⚙ Settings.</p>' +
-      '<h2>1. Who are you?</h2><div class="dive-chip-row" role="group" aria-label="Who are you">' + ROLES.map(function (r) { return chip("role", r[0], r[1] + " " + r[2], role === r[0]); }).join("") + '</div>' +
-      '<h2>2. Light or dark</h2><div class="dive-chip-row" role="group" aria-label="Light or dark">' + chip("theme", "auto", "Follow my phone", theme === "auto") + chip("theme", "light", "Light", theme === "light") + chip("theme", "dark", "Dark", theme === "dark") + '</div>' +
-      '<h2>3. Date format</h2><div class="dive-chip-row" role="group" aria-label="Date format">' + chip("date", "dmy", ex("dmy") + " (day first)", date === "dmy") + chip("date", "mdy", ex("mdy") + " (month first)", date === "mdy") + chip("date", "ymd", ex("ymd"), date === "ymd") + '</div>' +
-      '<h2>4. Units</h2><div class="dive-chip-row" role="group" aria-label="Units">' + chip("units", "metric", "Metric: m, bar, °C, kg", true) + chip("units", "imperial", "Imperial: ft, psi, °F, lb", false) + '</div>' +
+      (hasRole ? '<p class="dive-settings-note" id="dive-setup-existing-role">Profile type already set: <b>' + PWDUI.escapeHtml(roleRow ? roleRow[2] : role) + '</b></p>' : '<h2>1. Who are you?</h2><div class="dive-chip-row" role="group" aria-label="Who are you">' + ROLES.map(function (r) { return chip("role", r[0], r[1] + " " + r[2], role === r[0]); }).join("") + '</div>') +
+      '<h2>' + (hasRole ? '1' : '2') + '. Light or dark</h2><div class="dive-chip-row" role="group" aria-label="Light or dark">' + chip("theme", "auto", "Follow my phone", theme === "auto") + chip("theme", "light", "Light", theme === "light") + chip("theme", "dark", "Dark", theme === "dark") + '</div>' +
+      '<h2>' + (hasRole ? '2' : '3') + '. Date format</h2><div class="dive-chip-row" role="group" aria-label="Date format">' + chip("date", "dmy", ex("dmy") + " (day first)", date === "dmy") + chip("date", "mdy", ex("mdy") + " (month first)", date === "mdy") + chip("date", "ymd", ex("ymd"), date === "ymd") + '</div>' +
+      '<h2>' + (hasRole ? '3' : '4') + '. Units</h2><div class="dive-chip-row" role="group" aria-label="Units">' + chip("units", "metric", "Metric: m, bar, °C, kg", true) + chip("units", "imperial", "Imperial: ft, psi, °F, lb", false) + '</div>' +
       '<p class="dive-settings-note">Units apply to new dives. Dives you already logged keep their own units.</p>' +
       '<div class="dive-setup-actions"><button type="button" class="dive-save-settings" id="dive-setup-save">Save and start</button><button type="button" class="dive-link-btn" id="dive-setup-skip">Skip for now</button></div><p id="dive-setup-status" role="status" aria-live="polite"></p></section>';
     var pick = { role: role, theme: theme, date: date, units: preset };

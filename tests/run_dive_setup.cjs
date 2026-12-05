@@ -20,6 +20,7 @@ const ls = (p, k) => p.evaluate(k => localStorage.getItem(k), k);
       await p.goto(BASE + '/dive/'); await p.waitForSelector('.dive-setup');
       ok(await p.locator('.dive-setup h1').innerText() === 'Quick setup', 'S1 first launch opens the quick setup');
       ok(await p.locator('.dive-setup h2').count() === 4, 'S1 four short questions: who, light/dark, date format, units');
+      ok(await p.locator('[data-setup="role"]').count() === 6, 'S1 role choices match all six options in Diver Space onboarding');
       ok(await p.evaluate(() => document.documentElement.scrollWidth) <= 360, 'S1 fits a 360 px phone');
       await p.click('[data-setup="role"][data-value="certified_diver"]');
       await p.click('[data-setup="theme"][data-value="dark"]');
@@ -49,11 +50,24 @@ const ls = (p, k) => p.evaluate(k => localStorage.getItem(k), k);
       await p.click('.dive-save-settings'); await p.waitForFunction(() => /Saved/.test(document.querySelector('#dive-settings-status').textContent));
       ok((await units(p)).depth === 'm', 'S2 Settings saves units');
       await p.click('#dive-rerun-setup'); await p.waitForSelector('.dive-setup');
-      ok(await p.locator('[data-setup="date"][data-value="mdy"]').getAttribute('aria-pressed') === 'true' && await p.locator('[data-setup="role"][data-value="certified_diver"]').getAttribute('aria-pressed') === 'true', 'S2 setup can be run again and starts from current choices');
+      ok(await p.locator('[data-setup="date"][data-value="mdy"]').getAttribute('aria-pressed') === 'true' && (await p.locator('#dive-setup-existing-role').innerText()).includes('Certified diver') && await p.locator('[data-setup="role"]').count() === 0, 'S2 rerun reuses the saved role instead of asking the same question again');
       ok(!errs.length, 'S1/S2 no page errors', errs.join(' | '));
       await c.close(); }
 
-    // S3 existing diver: skip keeps everything as it was, existing dives untouched
+    // S3 a role completed in Diver Space is reused; setup must not ask or overwrite it
+    { const c = await browser.newContext({ serviceWorkers: 'block' }); c.setDefaultTimeout(15000);
+      await c.addInitScript(() => localStorage.setItem('pwc_onboarding_v1', JSON.stringify({ roles: ['dive_centre'], primaryRole: 'dive_centre', onboardingComplete: true })));
+      const p = await c.newPage(); await p.goto(BASE + '/dive/'); await p.waitForSelector('.dive-setup');
+      ok(await p.locator('[data-setup="role"]').count() === 0 && (await p.locator('#dive-setup-existing-role').innerText()).includes('Dive centre'), 'S3 an existing Dive Space role is shown without asking again');
+      ok(await p.locator('.dive-setup h2').count() === 3, 'S3 only the three missing preferences are asked');
+      await p.click('#dive-setup-save'); await p.waitForSelector('#lb');
+      const onb = JSON.parse(await ls(p, 'pwc_onboarding_v1'));
+      ok(onb.primaryRole === 'dive_centre' && onb.roles.length === 1 && onb.roles[0] === 'dive_centre', 'S3 setup preserves the existing centre role and role list');
+      await p.goto(BASE + '/diver/'); await p.waitForTimeout(250);
+      ok(await p.locator('#onboarding').evaluate(el => el.classList.contains('hidden')), 'S3 Diver Space does not repeat completed role onboarding');
+      await c.close(); }
+
+    // S4 existing diver: skip keeps everything as it was, existing dives untouched
     { const c = await browser.newContext({ serviceWorkers: 'block' }); c.setDefaultTimeout(15000);
       const p = await c.newPage();
       await p.goto(BASE + '/logbook/'); await p.waitForTimeout(600);
@@ -62,12 +76,12 @@ const ls = (p, k) => p.evaluate(k => localStorage.getItem(k), k);
         localStorage.setItem('pwc-theme', 'light'); localStorage.setItem('pwc_date_format', 'ymd'); });
       await p.goto(BASE + '/dive/'); await p.waitForSelector('.dive-setup');
       await p.waitForFunction(() => document.querySelector('[data-setup="units"][data-value="imperial"]').getAttribute('aria-pressed') === 'true');
-      ok(true, 'S3 setup pre-selects the units already in the logbook');
-      ok(await p.locator('[data-setup="date"][data-value="ymd"]').getAttribute('aria-pressed') === 'true' && await p.locator('[data-setup="theme"][data-value="light"]').getAttribute('aria-pressed') === 'true', 'S3 setup pre-selects the existing look and date format');
+      ok(true, 'S4 setup pre-selects the units already in the logbook');
+      ok(await p.locator('[data-setup="date"][data-value="ymd"]').getAttribute('aria-pressed') === 'true' && await p.locator('[data-setup="theme"][data-value="light"]').getAttribute('aria-pressed') === 'true', 'S4 setup pre-selects the existing look and date format');
       await p.click('#dive-setup-skip'); await p.waitForSelector('#lb');
       const r = await p.evaluate(() => window.PWDCore.logbook.readExisting());
-      ok(r.dives.length === 1 && r.dives[0].site === 'Old Reef' && r.settings.units.depth === 'ft' && await ls(p, 'pwc_date_format') === 'ymd', 'S3 Skip changes nothing: dives, units and date format as before');
-      ok(await ls(p, 'pwc_onboarding_v1') === null, 'S3 Skip does not invent a role');
+      ok(r.dives.length === 1 && r.dives[0].site === 'Old Reef' && r.settings.units.depth === 'ft' && await ls(p, 'pwc_date_format') === 'ymd', 'S4 Skip changes nothing: dives, units and date format as before');
+      ok(await ls(p, 'pwc_onboarding_v1') === null, 'S4 Skip does not invent a role');
       await c.close(); }
   } catch (e) { fail++; console.log('FAIL crashed :: ' + (e && e.stack || e)); }
   await browser.close(); server.kill();
