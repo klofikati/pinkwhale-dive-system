@@ -1,3 +1,14 @@
+## 5 Dec 2026 – Stage 1b continued: shared formats and units
+- Added `site/shared/dive-core/format-core.js` with shared ISO-date and depth/pressure conversion primitives.
+- The dive map delegates its local ISO date helper to the shared module. The logbook delegates its existing metre and bar conversions to the same module; existing PPO2, MOD and SAC formulas and display rounding remain in the logbook.
+- Both pages load the module and the root service worker caches it; cache version is now `pwc-20261205-v53.15`.
+- Added `tests/run_format_core.cjs` and CI step for conversion constants, reverse conversions, ISO date output and page script loading.
+- Shared backup envelope helpers are also in place: map v1 and logbook v1 / `multi-1` creation and validation are now centralised, with exact legacy keys retained. Restore merge/Replace orchestration intentionally remains unchanged.
+
+**Verification:** the earlier map-core workflow run #47467213393 passed all six original test steps. A newer run was started after backup-format extraction, but the latest backup-format and format-core test suites must be confirmed on the current head before calling Stage 1b green.
+
+**Next:** review the current CI result, correct any failures, then inspect whether a common backup read/write wrapper can be extracted without changing either format's existing restore semantics. No schema migration, cloud sync, merge or deployment.
+
 ## 5 Dec 2026 – Stage 1b continued: shared backup format helpers
 - Added `site/shared/dive-core/backup-formats.js` with pure helpers for the two existing backup envelopes.
 - The map page now uses the shared helper to create and validate `pinkwhale-map` v1 files. The logbook page uses it to create and validate `pinkwhale-logbook` v1 / `multi-1` files.
