@@ -125,7 +125,7 @@ dialog.dmdlg::backdrop{background:rgba(4,6,38,.75)}
 .chips span{display:inline-block;background:#eef1fb;border-radius:999px;padding:.15rem .3rem .15rem .7rem;margin:.15rem .25rem .15rem 0;font-size:.85rem}
 .chips button{border:0;background:none;cursor:pointer;font-size:1rem;color:#c62828}
 @media(max-width:480px){.dmg2{grid-template-columns:1fr}}
-</style><link rel="stylesheet" href="/apps.css?v=1"><script src="/shared/dive-core/logbook-store.js?v=1"></script>
+</style><link rel="stylesheet" href="/apps.css?v=1"><script src="/shared/dive-core/logbook-store.js?v=1"></script><script src="/shared/dive-core/map-store.js?v=1"></script>
 
 <script>
 (function(){
@@ -138,26 +138,9 @@ function num(v){var n=parseFloat(String(v).replace(",","."));return isNaN(n)?nul
 
 var SPECIES=["Acropora coral","Angelfish","Anthias","Barracuda","Batfish","Black tip reef shark","Blue-spotted stingray","Blue tang","Boxfish","Bump-head parrotfish","Butterflyfish","Cardinalfish","Clownfish (anemonefish)","Cleaner shrimp","Cobia","Cownose ray","Cuttlefish","Damselfish","Dolphin","Dragonet","Eagle ray","Eel (moray)","Elkhorn coral","Filefish","Flamingo tongue snail","Flatworm","Frogfish","Garden eel","Ghost pipefish","Giant clam","Giant trevally","Goatfish","Goby","Green moray","Green turtle","Grey reef shark","Groupers","Grunts","Hammerhead shark","Hawksbill turtle","Hogfish","Humpback whale","Jackfish","Jellyfish","Lemon shark","Leopard shark","Lionfish","Lobster","Mackerel","Manta ray","Mandarinfish","Mantis shrimp","Moorish idol","Nassau grouper","Nudibranch","Nurse shark","Octopus","Oceanic whitetip shark","Parrotfish","Pipefish","Porcupinefish","Pufferfish","Queen angelfish","Rainbow runner","Reef octopus","Reef shark","Remora","Sailfish","Scorpionfish","Sea cucumber","Sea fan (gorgonian)","Sea horse","Sea snake","Sea star","Sea urchin","Sergeant major","Soldierfish","Spanish dancer","Spotted eagle ray","Squid","Squirrelfish","Stingray","Stonefish","Surgeonfish","Sweetlips","Tarpon","Tiger shark","Triggerfish","Trumpetfish","Tuna","Turtle","Whale shark","White-tip reef shark","Wrasse","Yellowtail snapper","Zebra shark","Other"];
 
-/* ---------- storage ---------- */
-var idb=null,mem={st:null,album:{},full:{}},useMem=false;
-function openDB(){return new Promise(function(res){
- try{var r=indexedDB.open("pinkwhale-map",1);
-  r.onupgradeneeded=function(){var d=r.result;d.createObjectStore("kv");d.createObjectStore("album");d.createObjectStore("full")};
-  r.onsuccess=function(){idb=r.result;res()};r.onerror=function(){useMem=true;res()};r.onblocked=function(){useMem=true;res()}
- }catch(e){useMem=true;res()}})}
-function get(store,key){return new Promise(function(res){
- if(useMem){res(store==="kv"?mem.st:mem[store][key]);return}
- var q=idb.transaction(store).objectStore(store).get(key);q.onsuccess=function(){res(q.result)};q.onerror=function(){res()}})}
-function put(store,key,val){return new Promise(function(res){
- if(useMem){if(store==="kv")mem.st=val;else mem[store][key]=val;res();return}
- var t=idb.transaction(store,"readwrite");t.objectStore(store).put(val,key);t.oncomplete=res;t.onerror=res})}
-function del(store,key){return new Promise(function(res){
- if(useMem){delete mem[store][key];res();return}
- var t=idb.transaction(store,"readwrite");t.objectStore(store).delete(key);t.oncomplete=res;t.onerror=res})}
-function all(store){return new Promise(function(res){
- if(useMem){res(JSON.parse(JSON.stringify(mem[store])));return}
- var out={},c=idb.transaction(store).objectStore(store).openCursor();
- c.onsuccess=function(){var k=c.result;if(k){out[k.key]=k.value;k.continue()}else res(out)};c.onerror=function(){res(out)}})}
+/* ---------- storage: shared map core (same pinkwhale-map v1 database) ---------- */
+var MAP=window.PWDCore.map;
+var openDB=MAP.openDB,get=MAP.get,put=MAP.put,del=MAP.del,all=MAP.all;
 
 var ST={app:"pinkwhale-map",v:1,visits:{},custom:[],centers:[],rates:{},changes:0,lastBackup:null};
 function saveST(){ST.changes=(ST.changes||0)+1;return put("kv","st",ST)}
