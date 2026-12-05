@@ -1,10 +1,16 @@
+## 5 Dec 2026 – Stage 4a browser verification complete
+- GitHub Actions run **#47474798993** on commit **af64b64a7743f08e85400c2a42f0cb2fc177d806** completed successfully.
+- All nine browser suites passed – **209 checks, 0 failures**.
+- The standalone PWA suite passed 31 checks covering existing profile data, theme/date-format/unit settings, persistence, and preservation of the existing dive count after changing default units.
+- No new localStorage keys, IndexedDB schema changes, cloud sync, data migration, merge or deployment.
+
 ## 5 Dec 2026 – Stage 4a: central profile summary and settings
 - Replaced the Profile placeholder with a privacy-minimal summary read from the existing `pwc_diver_profile_v1` record: display name, Diver ID and qualification count. Full editing remains linked to the existing Diver Profile page; health/emergency fields are not surfaced here.
 - Replaced the Settings placeholder with controls for appearance (`pwc-theme`), date format (`pwc_date_format`) and logbook default units (the existing `pinkwhale-logbook` v1 `kv["db"].settings.units` record).
 - Unit changes use the existing `PWDCore.logbook` API and preserve all other logbook fields and dives. Existing dives keep their own recorded units; the central selection only sets defaults for new dives.
 - Name/certification editing remains in the Diver Profile to avoid maintaining duplicate profile values in the central Settings screen.
 - Updated the PWA browser test to seed an existing diver profile and verify read/write behavior for the existing profile, theme, date-format and logbook-unit keys.
-- Changed app asset versions: `app.js?v=2`, `app.css?v=3`, and Dive worker cache `pwds-20261205-v3`.
+- Changed app asset versions: `app.js?v=3`, `app.css?v=3`, and Dive worker cache `pwds-20261205-v4`.
 
 **Verification:** pending GitHub Actions for this Stage 4a branch. No new localStorage keys, database versions, cloud sync, data migration or deployment.
 
