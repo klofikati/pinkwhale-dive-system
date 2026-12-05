@@ -1,10 +1,10 @@
 /* Pinkwhale Dive PWA worker. Scoped to /dive/; keeps its cache separate from the PWC site worker. */
-const VERSION = "pwds-20261205-v1";
+const VERSION = "pwds-20261205-v2";
 const TILE_CACHE = "pwds-tiles";
 const CORE = [
   "/dive/",
   "/dive/manifest.webmanifest",
-  "/dive/app.css?v=1",
+  "/dive/app.css?v=2",
   "/dive/app.js?v=1",
   "/apps.css?v=1",
   "/logbook/",
@@ -12,6 +12,7 @@ const CORE = [
   "/data/dive-sites.json",
   "/img/whale-logo.png",
   "/icons/icon-192.png",
+  "/icons/apple-touch-icon.png",
   "/icons/icon-512.png",
   "/icons/icon-maskable-192.png",
   "/icons/icon-maskable-512.png",
