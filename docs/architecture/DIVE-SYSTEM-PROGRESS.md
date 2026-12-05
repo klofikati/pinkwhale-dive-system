@@ -1,3 +1,13 @@
+## 5 Dec 2026 – Stage 3 initial standalone Dive PWA shell
+- Added `/dive/` as a same-origin standalone app entry point with its own manifest identity, `/dive/` scope, name "Pinkwhale Dive", shortcuts, and existing Pinkwhale icon assets.
+- Added a dedicated `/dive/sw.js` worker with a `pwds-` cache namespace. It pre-caches the app shell, logbook/map pages (used as source templates), shared data/UI modules and dive-site JSON; it also caches OpenStreetMap tiles as the diver browses. Its activation only deletes old `pwds-` caches and preserves PWC/foreign caches.
+- Added a PWA shell with bottom navigation for Log, Map, Profile and Settings. Log and Map fetch the existing PWC page HTML, extract only the existing app root and its app-specific CSS, then mount the shared controllers. The PWC header/footer/translate UI is not inserted, and the screen markup is not duplicated.
+- Profile is an explicit next-stage handoff to the existing Diver Profile page. Settings currently provides the shared light/dark/system appearance setting using the existing `pwc-theme` key; logbook unit/backup settings remain on the logbook screen until Stage 4 central settings.
+- Added an iOS standalone-storage warning when the app detects a missing local logbook, explaining the Safari-to-Home-Screen backup/restore path.
+- Added `tests/run_dive_pwa.cjs` and a CI step for manifest identity/scope, same-origin logbook reuse, screen navigation, no Google/Translate requests, cache isolation and offline relaunch.
+
+**Verification:** pending GitHub Actions for this Stage 3 branch. No account/cloud sync, database migration, or production deployment is included.
+
 ## 5 Dec 2026 – Stage 2b browser verification complete
 - GitHub Actions run **#47473148724** on commit **ab5dabe01f138d34b50aeb09e7db95b3d45e2e35** completed successfully.
 - All eight browser suites passed: shared map core (14), backup formats (9), date/unit formats (7), shared UI and mount/unmount lifecycle (28), shared dive core (30), logbook photo backup/restore (39), V6 diver regression (39), and personal branding (11) – **177 checks total, 0 failures**.
