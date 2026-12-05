@@ -20,6 +20,7 @@ function ok(condition, name, detail) {
       await page.goto(BASE + route);
       const values = await page.evaluate((route) => ({
         helper: typeof window.PWDUI?.escapeHtml,
+        scopeHelper: typeof window.PWDUI?.createScope,
         escaped: window.PWDUI?.escapeHtml('<script>&"\''),
         nullValue: window.PWDUI?.escapeHtml(null),
         logbookScreenModule: [...document.scripts].some(s => s.src.includes('/shared/dive-ui/logbook-screen.js?v=1')),\n        mapScreenModule: [...document.scripts].some(s => s.src.includes('/shared/dive-ui/map-screen.js?v=1'))
@@ -27,6 +28,24 @@ function ok(condition, name, detail) {
       ok(values.helper === 'function', route + ' loads shared UI module');
       ok(values.escaped === '&lt;script&gt;&amp;&quot;&#39;', route + ' safely escapes HTML-sensitive characters', values.escaped);
       ok(values.nullValue === '', route + ' handles null values');
+      ok(values.scopeHelper === 'function', route + ' loads the shared screen-scope helper');
+      const scopeResult = await page.evaluate(() => {
+        const root = document.createElement('div'), child = document.createElement('button');
+        child.id = 'scope-test-button'; root.appendChild(child); document.body.appendChild(root);
+        const scope = window.PWDUI.createScope(root);
+        let calls = 0;
+        const handler = () => calls++;
+        scope.listen(child, 'click', handler);
+        const found = scope.byId('scope-test-button') === child;
+        child.click();
+        scope.destroy();
+        child.click();
+        const afterDestroy = scope.byId('scope-test-button');
+        root.remove();
+        return { found, calls, afterDestroy: afterDestroy === null };
+      });
+      ok(scopeResult.found, route + ' scope finds elements only within its root');
+      ok(scopeResult.calls === 1 && scopeResult.afterDestroy, route + ' scope removes listeners on destroy');
       if (route === '/logbook/') ok(values.logbookScreenModule, route + ' loads the extracted screen module');\n      else ok(values.mapScreenModule, route + ' loads the extracted screen module');
       const baseline = await page.evaluate(() => {
         const ids = route => route.map(id => !!document.getElementById(id));
