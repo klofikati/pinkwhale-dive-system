@@ -105,10 +105,11 @@ async function seedLogbook(page) {
     const settingsSaved = await page.evaluate(async () => {
       await PWDCore.logbook.openDB();
       const db = await PWDCore.logbook.kvGet('kv', 'db');
-      return { date: localStorage.getItem('pwc_date_format'), units: db && db.settings && db.settings.units };
+      return { date: localStorage.getItem('pwc_date_format'), units: db && db.settings && db.settings.units, dives: db && db.dives && db.dives.length };
     });
     ok(settingsSaved.date === 'ymd', 'D4 date format writes the existing date-format key');
     ok(settingsSaved.units && settingsSaved.units.depth === 'ft' && settingsSaved.units.press === 'psi' && settingsSaved.units.temp === 'F' && settingsSaved.units.weight === 'lb', 'D4 unit settings update the existing logbook DB settings');
+    ok(settingsSaved.dives === 1, 'D4 saving central units preserves all existing dives');
 
     await page.click('.dive-nav [data-view="log"]');
     await page.waitForSelector('#lb');
