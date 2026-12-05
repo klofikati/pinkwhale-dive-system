@@ -42,7 +42,10 @@ async function seedLogbook(page) {
     const page = await context.newPage();
     const googleRequests = [];
     page.on('request', req => {
-      if (/googleapis\.com|google\.com|gstatic\.com|fonts\.googleapis\.com|translate\.google\.com/i.test(req.url())) googleRequests.push(req.url());
+      // Count only requests made by a /dive/ document: the home page loaded first (for seeding) runs Google Translate,
+      // and its late image requests can still arrive just after the counter is reset (CI run 47576143525).
+      let from = ''; try { from = new URL(req.frame().url()).pathname; } catch (e) {}
+      if (from.indexOf('/dive/') === 0 && /googleapis\.com|google\.com|gstatic\.com|fonts\.googleapis\.com|translate\.google\.com/i.test(req.url())) googleRequests.push(req.url() + ' (from ' + from + ')');
     });
 
     await page.goto(BASE + '/');
