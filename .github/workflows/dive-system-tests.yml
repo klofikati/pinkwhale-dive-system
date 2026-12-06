@@ -46,3 +46,6 @@ jobs:
       - name: First-run quick setup
         if: always()
         run: node tests/run_dive_setup.cjs
+      - name: Data safety (backup status, keep data, iPhone)
+        if: always()
+        run: node tests/run_dive_safety.cjs
