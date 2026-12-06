@@ -89,3 +89,4 @@ html[data-theme=dark] .dive-safety-line{background:#1b2140;color:#e9ecfa}
 html[data-theme=dark] .dive-safety-line[data-level=due]{background:#392f19}
 html[data-theme=dark] .dive-safety-line[data-level=error]{background:#3a1820}
 .dive-warning .dive-link-btn{display:block;margin-top:8px}
+.dive-safety [hidden]{display:none!important} /* a site-wide button rule sets display:flex and would override the hidden attribute */

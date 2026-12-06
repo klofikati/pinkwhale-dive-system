@@ -55,9 +55,11 @@ const text = p => p.innerText('#dive-safety-backup');
       if (!btnHidden) { await p.click('#dive-persist'); await p.waitForTimeout(400); ok(['ok', 'due'].includes(await p.getAttribute('#dive-safety-persist', 'data-level')), 'B1 asking the browser updates the line (granted or politely refused)'); }
       else ok(true, 'B1 (button not shown in this browser, nothing to click)');
       ok(/MB|GB/.test(await p.innerText('#dive-safety-usage')), 'B1 storage use is shown', await p.innerText('#dive-safety-usage'));
+      ok(await p.innerText('#dive-backup-now') === 'Open logbook backup' && await p.innerText('#dive-restore-now') === 'Open logbook restore', 'B1 buttons say they open the logbook (owner review)');
+      ok(/Tap it there to save or choose your backup file/.test(await p.innerText('#dive-safety')), 'B1 helper text says one more tap is needed in the logbook');
       await p.click('#dive-restore-now'); await p.waitForSelector('#lb #lbimp');
       await p.waitForFunction(() => document.querySelector('#lbimp').classList.contains('lbpulse'), null, { timeout: 4000 }).catch(() => {});
-      ok(await p.evaluate(() => document.querySelector('#lbimp').classList.contains('lbpulse')), 'B1 "Restore from a backup" opens the logbook with Restore highlighted');
+      ok(await p.evaluate(() => document.querySelector('#lbimp').classList.contains('lbpulse')), 'B1 "Open logbook restore" opens the logbook with Restore highlighted');
       ok(await p.evaluate(() => location.pathname + location.search) === '/dive/', 'B1 the do= link is cleaned up after use');
       ok(!errs.length, 'B1 no page errors', errs.join(' | '));
       await c.close(); }
@@ -80,10 +82,10 @@ const text = p => p.innerText('#dive-safety-backup');
       await p.waitForTimeout(300);
       ok(await rawDb(p) === before, id + ' opening Settings changed nothing in the logbook');
       if (id === 'B5') {
-        // B6 "Back up logbook now" opens the logbook with Back up highlighted, no welcome dialog
+        // B6 "Open logbook backup" opens the logbook with Back up highlighted, no welcome dialog
         await p.click('#dive-backup-now'); await p.waitForSelector('#lb #lbexp');
         await p.waitForFunction(() => document.querySelector('#lbexp').classList.contains('lbpulse'), null, { timeout: 4000 }).catch(() => {});
-        ok(await p.evaluate(() => document.querySelector('#lbexp').classList.contains('lbpulse')), 'B6 "Back up logbook now" opens the logbook with Back up highlighted');
+        ok(await p.evaluate(() => document.querySelector('#lbexp').classList.contains('lbpulse')), 'B6 "Open logbook backup" opens the logbook with Back up highlighted');
         ok(await p.locator('#lbwelcome[open]').count() === 0, 'B6 no welcome dialog in the way');
       }
       ok(!errs.length, id + ' no page errors', errs.join(' | '));
@@ -96,6 +98,16 @@ const text = p => p.innerText('#dive-safety-backup');
       await p.goto(BASE + '/app/'); await seed(p, { lastBackup: null }, 2, { sd0: JPEG(1) });
       await openSettings(p, '&pwdAbort=1');
       ok(await level(p) === 'error' && /Could not read the logbook/.test(await text(p)) && !/No dives/.test(await text(p)), 'B7 a failed read says "could not read", not "no dives"', await text(p));
+      await c.close(); }
+
+    // B10 persistent storage granted: wording must not sound like a guarantee or a backup (owner review on PR #31)
+    { const c = await browser.newContext({ serviceWorkers: 'block' }); c.setDefaultTimeout(15000); await setupDone(c);
+      await c.addInitScript(() => { try { navigator.storage.persisted = () => Promise.resolve(true); } catch (e) {} });
+      const p = await c.newPage(); await openSettings(p);
+      await p.waitForFunction(() => document.querySelector('#dive-safety-persist').getAttribute('data-level') === 'ok');
+      const t = await p.innerText('#dive-safety-persist');
+      ok(/persistent storage/.test(t) && /automatic cleanup/.test(t) && /It is not a backup/.test(t) && !/even when/.test(t), 'B10 granted message says it helps against automatic cleanup and is not a backup', t);
+      ok(await p.locator('#dive-persist').isHidden(), 'B10 no "ask" button once granted');
       await c.close(); }
 
     // B8 iPhone Home Screen app with empty storage: explains and offers restore; B9 same with dives: no warning

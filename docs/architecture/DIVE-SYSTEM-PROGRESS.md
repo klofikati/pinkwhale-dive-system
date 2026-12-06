@@ -1,3 +1,11 @@
+## 6 Dec 2026 – PR #31 owner review fixes (Claude)
+Ati's review on head 04baf28 asked for two wording changes:
+- Persistent-storage message is no longer worded as a guarantee. It now reads: "This browser has granted persistent storage, which helps protect this app's data from automatic cleanup. It is not a backup: keep exporting your logbook regularly." The "not granted" message now says only a backup file is a safe copy. The backup status line stays first.
+- The buttons now read "Open logbook backup" and "Open logbook restore" (also the iPhone warning button). Helper text: "These buttons open the Log screen with the right button highlighted. Tap it there to save or choose your backup file."
+- Bug found by the new test: a site-wide button rule (`display:flex`) overrode the `hidden` attribute, so "Ask the browser to keep my data" still showed after storage was granted. Fixed with `.dive-safety [hidden]{display:none!important}`.
+- Versions: `app.js?v=10`, `app.css?v=8`, Dive SW `pwds-20261206-v11`. run_dive_safety now has 31 checks (B10 checks the granted wording and that the button is hidden; B1 checks button text and helper text).
+- **Authoritative local results:** backup_formats 9, cert_agency_other 11, dive_core 30, dive_pwa 45, dive_safety 31, dive_setup 27, entrypoint 9, format_core 10, map_core 14, photo_backup 39, shared_ui 29, branding 11, v6 39 = **304 checks, 0 failures**.
+
 ## 5 Dec 2026 – Stage 5d: data safety in the Dive app (Claude, branch `feature/stage5d-data-safety`, base PR #30)
 Roadmap source: standalone plan §4 risks "Browser clears data → persist() + backup reminder" and "iPhone Home Screen app has separate storage → detect and show bring-your-logbook-in". Chosen because it protects divers' only copy of their logbook, needs no new storage and no owner cost decision (unlike Stage 6).
 - `/dive/` Settings: "Privacy and backup" text replaced by a **Data safety** section:
